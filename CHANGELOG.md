@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/rde-master/rss-gucker/compare/v0.5.0...v0.6.0) (2026-12-01)
+
+### Features
+
+* **server:** add widget configurations and counter endpoint for the widget token ([4439c50](https://github.com/rde-master/rss-gucker/commit/4439c5085352bae9b8d738ed78750562bdf0ca81))
+* **server:** send pushover notifications for feeds, keywords and ai relevance ([1818198](https://github.com/rde-master/rss-gucker/commit/1818198e61becf6b0f3751c9db9013ba21cb2485))
+* **server:** support post requests in the secure http client ([2c3df2d](https://github.com/rde-master/rss-gucker/commit/2c3df2d883b1366df5f7f3b357c34f2536f271c4))
+* **server:** wire notifier into fetching, refresh and ai results ([401f057](https://github.com/rde-master/rss-gucker/commit/401f057f0143f27401f0bfc72471545843a20e35))
+* **shared:** add notification and widget schemas and scriptable script generator ([2ad5e78](https://github.com/rde-master/rss-gucker/commit/2ad5e785358cff646a993219f5f15247ad821c60))
+* **web:** add mobile navigation, swipe in popup, notification and widget pages ([7357bda](https://github.com/rde-master/rss-gucker/commit/7357bdaf66baf0c9a8e659df5b89940738180aec))
+* **web:** make the app an installable pwa with manifest, icons and service worker ([6803869](https://github.com/rde-master/rss-gucker/commit/680386966d7930e91ce6913eaee6d3183206fa5a))
+
 ## [0.5.0](https://github.com/rde-master/rss-gucker/compare/v0.4.0...v0.5.0) (2026-12-01)
 
 ### Features
