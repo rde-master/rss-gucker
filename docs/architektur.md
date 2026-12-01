@@ -63,6 +63,8 @@ Ein Hintergrund-Worker (`content/worker.ts`) verarbeitet neue Einträge: Er läd
 
 Das Eintragsbild stammt aus dem Feed (Enclosure, Media-Tags, erstes Bild im Inhalt), sonst aus `og:image`. Es wird über den abgesicherten HTTP-Client geladen, mit sharp auf höchstens 1200 px verkleinert, als WebP neu kodiert und unter `<DATA_DIR>/images/<nutzer>/` abgelegt. Feed-Icons (64 px PNG, auch aus `.ico`) holt der Worker wöchentlich. Ausgeliefert werden Bilder nur über `GET /api/images/:id` an ihren Besitzer; eingebettete Bilder im Artikeltext werden nicht angezeigt.
 
+Reihenfolge im Worker: Zuerst speichert ein schneller Durchlauf die Bilder, deren Adresse schon im Feed steht (Spalte `image_tried`, damit Fehlschläge nicht wiederholt werden). Danach folgen die Volltexte. Beide Durchläufe arbeiten die neuesten Einträge zuerst ab. Die Eintragsliste im Browser bleibt bis zum Neuladen stehen. Für Einträge mit `imagePending` fragt sie deshalb alle 5 Sekunden `GET /api/entries/images?ids=…` ab und setzt neue Bilder an Ort und Stelle ein.
+
 Der stündliche Bereinigungslauf (`retention/cleanup.ts`) löscht Einträge nach der Frist des Nutzers (Standard 30 Tage ab Abruf; „Später lesen“ bleibt) und legt für jeden ein Kennzeichen an. Bilder laufen nach ihrer eigenen Frist ab; verwaiste Dateien werden entfernt.
 
 ## Suche
