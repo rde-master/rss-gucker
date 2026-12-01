@@ -62,7 +62,10 @@ docs/           Dokumentation (Deutsch)
 - **Drizzle-Falle:** In `sql`-Unterabfragen setzt Drizzle keine Tabellennamen vor Spalten (`${feeds.userId}` → `"user_id"`). Korrelierte Unterabfragen deshalb voll qualifiziert als Text schreiben (`"feeds"."user_id" = "users"."id"`) und mit mehreren Datensätzen testen.
 - **Fehler** an die Oberfläche als `AppError` (deutsche Meldung + Code); Eingaben mit `parse(schema, …)` aus `lib/validate.ts`. Gemeinsame Schemas liegen in `packages/shared/src/api.ts`.
 - **Gesehen-Erkennung** (`apps/web/src/components/entries/EntryList.tsx`): Nur Karten zählen, die sichtbar waren und den Bildbereich nach oben verlassen. Ausgehängte Karten (Neuladen, Umgruppieren) melden Position 0 und werden deshalb ignoriert. E2E-Tests dürfen nicht unbeabsichtigt scrollen – Playwright scrollt zu Klickzielen, und das markiert zu Recht Einträge als gesehen.
-- **Bilder** zeigt die Oberfläche erst ab Phase 4 (eigener Zwischenspeicher, CSP `img-src 'self'`); bis dahin entfernt das Popup eingebettete Medien.
+- **Bilder** nur aus dem eigenen Zwischenspeicher (`ImageStore`, `GET /api/images/:id`, CSP `img-src 'self'`). Eingebettete Medien im Artikeltext entfernt das Popup; Turndown lässt sie in Markdown weg (eigene Regel – `remove()` greift bei `img` nicht).
+- **Volltext/Bilder/Icons** verarbeitet der `ContentWorker` im Hintergrund (startet mit dem Scheduler). Tests rufen `processEntries()`/`processIcons()` direkt auf.
+- **FTS5**: virtuelle Tabelle und Trigger stehen in einer eigenen Migration (`drizzle/0003_entries_fts.sql`, mit `drizzle-kit generate --custom` angelegt); Drizzle kennt sie nicht, Abfragen über `database.sqlite`.
+- **Aufbewahrung**: Löschen immer über `runCleanup()` – sonst fehlen die Kennzeichen in `entry_tombstones` und gelöschte Einträge tauchen wieder auf.
 - **Ereignisse** für die Statistik mit `recordEvent()`; Typen in `eventTypes` (`packages/shared`).
 
 ## Versionen und Releases

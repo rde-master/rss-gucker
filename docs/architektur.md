@@ -49,6 +49,18 @@ Die Übersicht lädt nur ungelesene Einträge und hält die geladene Liste bis z
 | `POST /api/entries/mark-all-read` | Alle / pro Kategorie bis `maxId`              |
 | `POST /api/entries/:id/external`  | „Extern lesen“ für die Statistik              |
 
+## Volltext, Bilder und Aufbewahrung
+
+Ein Hintergrund-Worker (`content/worker.ts`) verarbeitet neue Einträge: Er lädt die verlinkte Seite, zieht den Artikel mit Mozilla Readability heraus (jsdom ohne Skripte), bereinigt ihn mit DOMPurify und erzeugt mit Turndown eine Markdown-Fassung sowie reinen Text. Ist der Artikel zu kurz oder nicht ladbar, bleibt der Anriss aus dem Feed (`fulltext_status = fallback`).
+
+Das Eintragsbild stammt aus dem Feed (Enclosure, Media-Tags, erstes Bild im Inhalt), sonst aus `og:image`. Es wird über den abgesicherten HTTP-Client geladen, mit sharp auf höchstens 1200 px verkleinert, als WebP neu kodiert und unter `<DATA_DIR>/images/<nutzer>/` abgelegt. Feed-Icons (64 px PNG, auch aus `.ico`) holt der Worker wöchentlich. Ausgeliefert werden Bilder nur über `GET /api/images/:id` an ihren Besitzer; eingebettete Bilder im Artikeltext werden nicht angezeigt.
+
+Der stündliche Bereinigungslauf (`retention/cleanup.ts`) löscht Einträge nach der Frist des Nutzers (Standard 30 Tage ab Abruf; „Später lesen“ bleibt) und legt für jeden ein Kennzeichen an. Bilder laufen nach ihrer eigenen Frist ab; verwaiste Dateien werden entfernt.
+
+## Suche
+
+`GET /api/search` nutzt FTS5 (`unicode61`, Akzente werden ignoriert). Die Eingabe wird in Wörter zerlegt, jedes als Präfix gesucht; FTS-Syntax aus der Eingabe wird nie ausgewertet. Filter: Kategorie, Feed, Zustand (inkl. „Später lesen“); Sortierung nach Relevanz (Titel zählt stärker) oder Datum.
+
 ## Ausgehende Abrufe
 
 Alle Abrufe laufen über `apps/server/src/net/http-client.ts`. Der Client prüft Schema (nur http/https), IP-Literale und – beim Verbindungsaufbau – jede aufgelöste Adresse gegen die Richtlinie in `address-policy.ts` (nur öffentliches Unicast). Weiterleitungen folgt er selbst und prüft jede Station neu. Zeitlimit und Größenbegrenzung gelten für jeden Abruf.
