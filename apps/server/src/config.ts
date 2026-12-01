@@ -28,6 +28,8 @@ const envSchema = z.object({
   FETCH_MAX_MB: z.coerce.number().min(0.1).max(100).default(5),
   FETCH_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
   SCHEDULER_ENABLED: bool.default(true),
+  API_RATE_LIMIT: z.coerce.number().int().min(1).max(100_000).default(120),
+  MCP_RATE_LIMIT: z.coerce.number().int().min(1).max(100_000).default(120),
 });
 
 export interface AppConfig {
@@ -46,6 +48,9 @@ export interface AppConfig {
   login: { maxAttempts: number; lockMinutes: number; ipLimit: number; ipWindowMinutes: number };
   fetch: { timeoutMs: number; maxBytes: number; concurrency: number };
   schedulerEnabled: boolean;
+  /** Anfragen pro Minute und Token. */
+  api: { rateLimit: number };
+  mcp: { rateLimit: number };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -84,5 +89,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       concurrency: e.FETCH_CONCURRENCY,
     },
     schedulerEnabled: e.SCHEDULER_ENABLED,
+    api: { rateLimit: e.API_RATE_LIMIT },
+    mcp: { rateLimit: e.MCP_RATE_LIMIT },
   };
 }

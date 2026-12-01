@@ -35,7 +35,8 @@ const authPlugin: FastifyPluginAsync<{ ctx: AppContext }> = async (app, { ctx })
   app.decorateRequest('sessionId', null);
 
   app.addHook('onRequest', async (request, reply) => {
-    if (!request.url.startsWith('/api/')) return;
+    // Die öffentliche API (/api/v1) nutzt nur Bearer-Token, keine Cookies – dort kein CSRF-Risiko.
+    if (!request.url.startsWith('/api/') || request.url.startsWith('/api/v1/')) return;
 
     if (!SAFE_METHODS.has(request.method)) {
       const fetchSite = request.headers['sec-fetch-site'];
