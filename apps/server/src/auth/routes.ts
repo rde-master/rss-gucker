@@ -34,6 +34,7 @@ export function loadMe(ctx: AppContext, userId: number): Me {
       grouping: settings.grouping,
       entryRetentionDays: settings.entryRetentionDays,
       imageRetentionDays: settings.imageRetentionDays,
+      releaseNotesSeen: settings.releaseNotesSeen,
     })
     .from(users)
     .innerJoin(settings, eq(settings.userId, users.id))
@@ -51,6 +52,7 @@ export function loadMe(ctx: AppContext, userId: number): Me {
       grouping: row.grouping,
       entryRetentionDays: row.entryRetentionDays,
       imageRetentionDays: row.imageRetentionDays,
+      releaseNotesSeen: row.releaseNotesSeen,
     },
   };
 }

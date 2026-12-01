@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `release_notes_seen` text;
