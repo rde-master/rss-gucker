@@ -24,6 +24,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Abhängigkeiten auf bekannte Schwachstellen prüfen
+        run: pnpm audit --prod
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
@@ -49,5 +51,12 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: rss-gucker:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Image auf Schwachstellen prüfen (Trivy)
+        run: |
+          docker save rss-gucker:ci -o image.tar
+          docker run --rm -v "$PWD:/w:ro" aquasec/trivy:0.77.0 image --quiet --input /w/image.tar \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1

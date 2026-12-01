@@ -30,7 +30,13 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build /out/server /app/server
 COPY --from=build /src/apps/web/dist /app/web/dist
-RUN mkdir -p /data && chown node:node /data
+# Sicherheitsupdates des Basis-Images einspielen; npm/corepack werden zur Laufzeit nicht gebraucht.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+ && mkdir -p /data && chown node:node /data
 
 USER node
 VOLUME ["/data"]

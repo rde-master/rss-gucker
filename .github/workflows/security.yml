@@ -1,0 +1,36 @@
+name: Sicherheit
+
+# Wöchentliche Prüfung, damit neu bekannt gewordene Schwachstellen auch ohne
+# Codeänderung auffallen. Geprüft wird das veröffentlichte Image „latest“.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Abhängigkeiten
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod
+
+  image:
+    name: Image (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Veröffentlichtes Image prüfen
+        run: |
+          docker pull ghcr.io/${{ github.repository }}:latest
+          docker save ghcr.io/${{ github.repository }}:latest -o image.tar
+          docker run --rm -v "$PWD:/w:ro" aquasec/trivy:0.77.0 image --quiet --input /w/image.tar \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
