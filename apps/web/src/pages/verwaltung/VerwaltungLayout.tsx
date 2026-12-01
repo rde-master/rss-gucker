@@ -6,6 +6,7 @@ const tabs = [
   { to: 'kategorien', label: 'Kategorien' },
   { to: 'einstellungen', label: 'Einstellungen' },
   { to: 'konto', label: 'Konto' },
+  { to: 'api', label: 'API & MCP' },
 ];
 
 export function VerwaltungLayout() {

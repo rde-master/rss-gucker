@@ -24,7 +24,10 @@ import { ValidationError } from './lib/validate.js';
 import { HttpClient } from './net/http-client.js';
 import { runCleanup } from './retention/cleanup.js';
 import { healthRoutes } from './routes/health.js';
+import { mcpRoutes } from './mcp/routes.js';
 import { searchRoutes } from './search/routes.js';
+import { tokenRoutes } from './tokens/routes.js';
+import { v1Routes } from './v1/routes.js';
 import { settingsRoutes } from './settings/routes.js';
 import { userRoutes } from './users/routes.js';
 
@@ -151,6 +154,9 @@ export async function buildApp({
   await app.register(entryRoutes, { prefix: '/api/entries', ctx });
   await app.register(searchRoutes, { prefix: '/api/search', ctx });
   await app.register(imageRoutes, { prefix: '/api/images', ctx });
+  await app.register(tokenRoutes, { prefix: '/api/tokens', ctx });
+  await app.register(v1Routes, { prefix: '/api/v1', ctx });
+  await app.register(mcpRoutes, { ctx });
 
   const webDist = config.webDistDir ? resolve(config.webDistDir) : DEFAULT_WEB_DIST;
   const hasWeb = existsSync(join(webDist, 'index.html'));

@@ -154,6 +154,13 @@ function authorOf(item: Loose): string | undefined {
   return undefined;
 }
 
+/** GUID als Link nur, wenn sie ein Permalink und eine absolute http(s)-Adresse ist. */
+function permaLink(guid: unknown): string | undefined {
+  const value = str(guid);
+  if (!value || obj(guid)?.isPermaLink === false) return undefined;
+  return /^https?:\/\//i.test(value) ? value : undefined;
+}
+
 function mapRssLike(feed: Loose, format: 'rss' | 'rdf', feedUrl: string): ParsedFeed {
   const siteUrl = absolute(str(feed.link), feedUrl);
   const base = siteUrl ?? feedUrl;
@@ -167,8 +174,7 @@ function mapRssLike(feed: Loose, format: 'rss' | 'rdf', feedUrl: string): Parsed
       return finishItem(
         {
           guid: str(item.guid),
-          link:
-            str(item.link) ?? (obj(item.guid)?.isPermaLink !== false ? str(item.guid) : undefined),
+          link: str(item.link) ?? permaLink(item.guid),
           title: str(item.title),
           author: authorOf(item),
           publishedAt: date(item.pubDate, dc?.date, ...arr(dc?.dates)),

@@ -3,12 +3,15 @@ import type {
   Category,
   CategoryInput,
   CategoryUpdate,
+  CreatedToken,
   CreateFeedRequest,
   CreateUserRequest,
   EntryCounts,
   Feed,
   FeedCandidate,
   Me,
+  TokenKind,
+  TokenOverview,
   UpdateFeedRequest,
   UpdateSettingsRequest,
   UpdateUserRequest,
@@ -24,6 +27,7 @@ export const keys = {
   entries: ['entries'] as const,
   counts: ['entry-counts'] as const,
   users: ['users'] as const,
+  tokens: ['tokens'] as const,
 };
 
 export function useMe() {
@@ -191,6 +195,27 @@ export function useUserMutations() {
     }),
     remove: useMutation({
       mutationFn: (id: number) => api<void>('DELETE', `/admin/users/${id}`),
+      onSuccess: invalidate,
+    }),
+  };
+}
+
+// ---- Tokens -------------------------------------------------------------------
+
+export function useTokens() {
+  return useQuery({ queryKey: keys.tokens, queryFn: () => api<TokenOverview>('GET', '/tokens') });
+}
+
+export function useTokenMutations() {
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: keys.tokens });
+  return {
+    create: useMutation({
+      mutationFn: (kind: TokenKind) => api<CreatedToken>('POST', `/tokens/${kind}`),
+      onSuccess: invalidate,
+    }),
+    revoke: useMutation({
+      mutationFn: (kind: TokenKind) => api<void>('DELETE', `/tokens/${kind}`),
       onSuccess: invalidate,
     }),
   };

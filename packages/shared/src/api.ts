@@ -217,6 +217,8 @@ export interface Entry {
   feedIconUrl: string | null;
   state: 'unread' | 'seen' | 'read';
   readLater: boolean;
+  /** Relevanz aus dem KI-Ergebnis (0–100) oder null. */
+  aiRelevance: number | null;
 }
 
 export interface EntryDetail extends Entry {
@@ -229,6 +231,50 @@ export interface EntryDetail extends Entry {
   categoryColor: string;
   seenAt: string | null;
   readAt: string | null;
+  ai: AiResult | null;
+}
+
+// ---- KI-Ergebnisse und Tokens ---------------------------------------------------
+
+export const aiResultInputSchema = z.object({
+  summary: z.string().trim().min(1, 'Zusammenfassung fehlt').max(5000),
+  tags: z
+    .array(z.string().trim().max(50))
+    .max(20)
+    .default([])
+    .transform((tags) => [...new Set(tags.filter(Boolean))]),
+  relevance: z.number().int().min(0).max(100),
+  model: z.string().trim().min(1, 'Modellname fehlt').max(100),
+});
+export type AiResultInput = z.input<typeof aiResultInputSchema>;
+
+export interface AiResult {
+  summary: string;
+  tags: string[];
+  relevance: number;
+  model: string;
+  updatedAt: string;
+}
+
+export type TokenKind = 'api' | 'widget';
+
+export interface TokenInfo {
+  kind: TokenKind;
+  /** Anfang des Tokens zur Wiedererkennung. */
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface TokenOverview {
+  api: TokenInfo | null;
+  widget: TokenInfo | null;
+}
+
+/** Antwort beim Erzeugen: das Token im Klartext wird nur dieses eine Mal geliefert. */
+export interface CreatedToken {
+  token: string;
+  info: TokenInfo;
 }
 
 export interface EntryPage {
@@ -329,5 +375,10 @@ export const eventTypes = [
   'image.deleted',
   'search.performed',
   'view.opened',
+  'token.created',
+  'token.revoked',
+  'api.call',
+  'mcp.call',
+  'ai.saved',
 ] as const;
 export type EventType = (typeof eventTypes)[number];

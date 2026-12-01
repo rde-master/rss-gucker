@@ -61,6 +61,16 @@ Der stündliche Bereinigungslauf (`retention/cleanup.ts`) löscht Einträge nach
 
 `GET /api/search` nutzt FTS5 (`unicode61`, Akzente werden ignoriert). Die Eingabe wird in Wörter zerlegt, jedes als Präfix gesucht; FTS-Syntax aus der Eingabe wird nie ausgewertet. Filter: Kategorie, Feed, Zustand (inkl. „Später lesen“); Sortierung nach Relevanz (Titel zählt stärker) oder Datum.
 
+## API und MCP-Server
+
+Jeder Nutzer kann unter **Verwaltung › API & MCP** genau ein API-Token erzeugen (`rssg_api_…`). Es wird nur einmal angezeigt und nur als SHA-256 gespeichert; ein neues Token macht das alte ungültig.
+
+- **REST-API** unter `/api/v1` (nur `Authorization: Bearer …`, keine Cookies). Lesend: Einträge (Filter Zustand, Kategorie, Feed, „Später lesen“, Zeitraum, `since`, `sinceId`; Sortierung nach Datum oder – zum Nachladen – aufsteigend nach ID; Blättern per Cursor), einzelner Eintrag, Suche, Feeds, Kategorien. Einträge kommen als JSON mit Text als Markdown und reinem Text, das bereinigte HTML mit `html=true`. Einziger Schreibzugriff: `PUT /api/v1/entries/{id}/ai`. Alle anderen Schreibversuche liefern 405. Die API verändert den Lesestatus nicht.
+- **OpenAPI** unter `/api/v1/openapi.json`, erzeugt aus den Zod-Schemas (`v1/schemas.ts`, `z.toJSONSchema`); die App zeigt daraus eine Endpunkt-Übersicht.
+- **MCP-Server** unter `/mcp` (Streamable HTTP, zustandslos, gleiches Token): `list_entries`, `get_entry`, `search_entries`, `list_feeds`, `list_categories`, `save_ai_result`.
+- **KI-Ergebnisse** (`ai_results`): Zusammenfassung, Schlagwörter, Relevanz 0–100, Modell – eines je Eintrag, wird beim erneuten Ablegen ersetzt. Die Übersicht zeigt die Relevanz, das Popup das ganze Ergebnis.
+- Ratenbegrenzung je Token (`API_RATE_LIMIT`, `MCP_RATE_LIMIT`, Standard 120/min); jeder Aufruf wird für die Statistik erfasst.
+
 ## Ausgehende Abrufe
 
 Alle Abrufe laufen über `apps/server/src/net/http-client.ts`. Der Client prüft Schema (nur http/https), IP-Literale und – beim Verbindungsaufbau – jede aufgelöste Adresse gegen die Richtlinie in `address-policy.ts` (nur öffentliches Unicast). Weiterleitungen folgt er selbst und prüft jede Station neu. Zeitlimit und Größenbegrenzung gelten für jeden Abruf.

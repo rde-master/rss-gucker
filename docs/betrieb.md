@@ -41,6 +41,10 @@ Ausgehende Abrufe gehen nur an öffentliche Adressen: private, lokale und Link-L
 
 HTTPS endet am Reverse Proxy. Damit die App die echte Client-Adresse sieht, `TRUST_PROXY` auf die Adresse des Proxys setzen (IP oder CIDR, mehrere kommagetrennt). Ohne diese Einstellung vertraut die App keinen `X-Forwarded-*`-Headern.
 
+## API und MCP hinter dem Reverse Proxy
+
+`/api/v1` und `/mcp` laufen im selben Container und brauchen keine eigene Proxy-Regel. Für `/mcp` sollte der Proxy Antworten nicht puffern und längere Laufzeiten zulassen (z. B. nginx `proxy_buffering off; proxy_read_timeout 300s;`). Die Ratenbegrenzung gilt je Token (`API_RATE_LIMIT`, `MCP_RATE_LIMIT`).
+
 ## Speicherbedarf
 
 Datenbank und Bilder liegen im Volume `/data`. Bilder werden verkleinert (WebP, höchstens 1200 px) und brauchen im Mittel etwa 50–100 kB. Wie lange Einträge und Bilder aufbewahrt werden, stellt jeder Nutzer unter **Verwaltung › Einstellungen** ein (Standard je 30 Tage). Der Bereinigungslauf läuft stündlich.

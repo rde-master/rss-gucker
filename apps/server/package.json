@@ -18,6 +18,7 @@
     "@fastify/helmet": "^13.2.0",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^11.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@mozilla/readability": "^0.6.0",
     "@node-rs/argon2": "^2.2.2",
     "@rss-gucker/shared": "workspace:*",

@@ -110,6 +110,28 @@ describe('parseFeed', () => {
   });
 });
 
+describe('guid as link', () => {
+  const feed = (guid: string) =>
+    `<?xml version="1.0"?><rss version="2.0"><channel><title>G</title><item><title>T</title>${guid}</item></channel></rss>`;
+  it('uses permalink guids that are urls', () => {
+    expect(
+      parseFeedText(feed('<guid>https://g.example/1</guid>'), 'https://g.example/feed').items[0]!
+        .link,
+    ).toBe('https://g.example/1');
+  });
+  it('ignores guids that are no urls or no permalinks', () => {
+    expect(
+      parseFeedText(feed('<guid>beitrag-1</guid>'), 'https://g.example/feed').items[0]!.link,
+    ).toBeUndefined();
+    expect(
+      parseFeedText(
+        feed('<guid isPermaLink="false">https://g.example/1</guid>'),
+        'https://g.example/feed',
+      ).items[0]!.link,
+    ).toBeUndefined();
+  });
+});
+
 describe('dedupHash', () => {
   it('uses the guid when present', () => {
     expect(dedupHash({ guid: 'a', link: 'x', title: 't' })).toBe(

@@ -12,6 +12,7 @@ import {
 } from '../../lib/entries';
 import { formatDateTime } from '../../lib/format';
 import { Button, ErrorText, Spinner } from '../ui';
+import { AiBadge } from './AiBadge';
 import { BookmarkIcon } from './EntryCard';
 
 /** Entfernt eingebettete Medien: angezeigt wird nur das Eintragsbild aus dem eigenen Zwischenspeicher. */
@@ -235,6 +236,37 @@ export function EntryPopup({
                     </dd>
                   </div>
                 </dl>
+                {entry.ai && (
+                  <section
+                    aria-label="KI-Ergebnis"
+                    className="mt-5 rounded-xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-900 dark:bg-violet-950/30"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold text-violet-900 dark:text-violet-200">
+                        KI-Zusammenfassung
+                      </h3>
+                      <AiBadge relevance={entry.ai.relevance} />
+                      <span className="ml-auto text-xs text-stone-500">
+                        {entry.ai.model} · {formatDateTime(entry.ai.updatedAt)}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-stone-800 dark:text-stone-200">
+                      {entry.ai.summary}
+                    </p>
+                    {entry.ai.tags.length > 0 && (
+                      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Schlagwörter">
+                        {entry.ai.tags.map((tag) => (
+                          <li
+                            key={tag}
+                            className="rounded-full bg-white px-2 py-0.5 text-xs text-violet-800 ring-1 ring-violet-200 dark:bg-stone-900 dark:text-violet-300 dark:ring-violet-900"
+                          >
+                            {tag}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )}
                 {entry.fulltextStatus === 'fallback' && entry.link && (
                   <p className="mt-4 rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-600 dark:bg-stone-800 dark:text-stone-400">
                     Nur der Anriss aus dem Feed – den vollständigen Artikel gibt es über „Extern

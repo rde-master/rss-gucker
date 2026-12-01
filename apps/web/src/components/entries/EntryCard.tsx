@@ -2,6 +2,7 @@ import type { Entry, ViewMode } from '@rss-gucker/shared';
 import { motion } from 'motion/react';
 import { useCallback, type KeyboardEvent } from 'react';
 import { formatDateTime, formatRelative } from '../../lib/format';
+import { AiBadge } from './AiBadge';
 import { FeedIcon } from './FeedIcon';
 
 export interface EntryCardProps {
@@ -83,6 +84,7 @@ export function EntryCard({
         className="size-5 text-[10px]"
       />
       <span className="min-w-0 flex-1 truncate font-medium">{entry.feedTitle}</span>
+      {entry.aiRelevance !== null && <AiBadge relevance={entry.aiRelevance} />}
       {readLater && (
         <BookmarkIcon
           className="size-4 shrink-0 text-brand-600 dark:text-brand-500"

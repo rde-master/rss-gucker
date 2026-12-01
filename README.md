@@ -2,7 +2,7 @@
 
 Selbst gehosteter RSS-Reader als Web-App. Ruft Feeds regelmäßig ab, zeigt ungelesene Einträge als Liste oder Kacheln, markiert Einträge beim Durchscrollen automatisch und stellt die Inhalte über eine API und einen MCP-Server für KI-Werkzeuge bereit.
 
-> **Stand:** Phase 4 von 8 – Volltext, Bilder, Aufbewahrung, Suche und „Später lesen“. Die Funktionen entstehen schrittweise nach [`PLAN.md`](PLAN.md).
+> **Stand:** Phase 5 von 8 – REST-API, MCP-Server und KI-Ergebnisse. Die Funktionen entstehen schrittweise nach [`PLAN.md`](PLAN.md).
 
 ## Schnellstart mit Docker
 
@@ -30,6 +30,16 @@ pnpm check     # Lint, Format, Typen, Tests
 ```
 
 Mehr in [docs/entwicklung.md](docs/entwicklung.md).
+
+## API und MCP
+
+Unter **Verwaltung › API & MCP** ein Token erzeugen. Dann:
+
+- REST-API: `https://<host>/api/v1` – Dokumentation in der App, maschinenlesbar unter `/api/v1/openapi.json`
+- MCP-Server: `https://<host>/mcp` (Streamable HTTP), z. B. für Claude Code:
+  `claude mcp add --transport http rss-gucker https://<host>/mcp --header "Authorization: Bearer <TOKEN>"`
+
+KI-Werkzeuge können Einträge lesen und Zusammenfassungen, Schlagwörter und Relevanz zurückschreiben; sonst nichts.
 
 ## Technik
 

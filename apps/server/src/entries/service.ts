@@ -1,7 +1,8 @@
 import { and, desc, eq, inArray, lt, lte, max, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Entry, EntryCounts, EntryDetail, EntryPage, EntryState } from '@rss-gucker/shared';
 import type { Db } from '../db/client.js';
-import { categories, entries, feeds } from '../db/schema.js';
+import { getAiResult } from '../ai/service.js';
+import { aiResults, categories, entries, feeds } from '../db/schema.js';
 import { notFound } from '../lib/errors.js';
 
 export type EntrySort = 'published' | 'seen' | 'read' | 'later';
@@ -43,6 +44,7 @@ function toEntry(
   feedTitle: string,
   categoryId: number,
   feedIconId: number | null,
+  aiRelevance: number | null = null,
 ): Entry {
   return {
     id: e.id,
@@ -59,6 +61,7 @@ function toEntry(
     feedIconUrl: imagePath(feedIconId),
     state: e.state,
     readLater: e.readLater,
+    aiRelevance,
   };
 }
 
@@ -85,9 +88,11 @@ export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
       feedTitle,
       categoryId: feeds.categoryId,
       iconId: feeds.iconImageId,
+      ai: aiResults.relevance,
     })
     .from(entries)
     .innerJoin(feeds, eq(feeds.id, entries.feedId))
+    .leftJoin(aiResults, eq(aiResults.entryId, entries.id))
     .where(and(...conditions))
     .orderBy(desc(sortKey), desc(entries.id))
     .limit(q.limit + 1)
@@ -102,7 +107,7 @@ export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
       .where(eq(entries.userId, userId))
       .get()?.id ?? 0;
   return {
-    items: page.map((r) => toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId)),
+    items: page.map((r) => toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId, r.ai)),
     nextCursor: rows.length > q.limit && last ? encodeCursor(last.sortKey, last.entry.id) : null,
     snapshotId,
   };
@@ -127,6 +132,10 @@ export function getEntry(db: Db, userId: number, id: number): EntryDetail {
   if (!row) throw notFound('Eintrag');
   return {
     ...toEntry(row.entry, row.feedTitle, row.categoryId, row.iconId),
+    ...(() => {
+      const ai = getAiResult(db, userId, id);
+      return { ai, aiRelevance: ai?.relevance ?? null };
+    })(),
     html: row.entry.contentHtml ?? row.entry.summaryHtml,
     fulltextStatus: row.entry.fulltextStatus,
     siteUrl: row.siteUrl,
@@ -141,13 +150,20 @@ export function getEntry(db: Db, userId: number, id: number): EntryDetail {
 export function loadEntries(db: Db, userId: number, ids: number[]): Entry[] {
   if (ids.length === 0) return [];
   const rows = db
-    .select({ entry: entries, feedTitle, categoryId: feeds.categoryId, iconId: feeds.iconImageId })
+    .select({
+      entry: entries,
+      feedTitle,
+      categoryId: feeds.categoryId,
+      iconId: feeds.iconImageId,
+      ai: aiResults.relevance,
+    })
     .from(entries)
     .innerJoin(feeds, eq(feeds.id, entries.feedId))
+    .leftJoin(aiResults, eq(aiResults.entryId, entries.id))
     .where(and(eq(entries.userId, userId), inArray(entries.id, ids)))
     .all();
   const byId = new Map(
-    rows.map((r) => [r.entry.id, toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId)]),
+    rows.map((r) => [r.entry.id, toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId, r.ai)]),
   );
   return ids.map((id) => byId.get(id)).filter((e): e is Entry => !!e);
 }
