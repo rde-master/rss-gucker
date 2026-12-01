@@ -204,8 +204,8 @@ export function EntryList(props: EntryListProps) {
 
   useEffect(() => {
     if (!trackSeen) return;
-    // Oberkante unterhalb der fixierten Kopfzeile (nur am Desktop vorhanden).
-    const headerHeight = window.matchMedia('(min-width: 768px)').matches ? 56 : 0;
+    // Oberkante unterhalb der fixierten Kopfzeile (Desktop und mobil je 56 px).
+    const headerHeight = 56;
     const observer = new IntersectionObserver(
       (records) => {
         for (const record of records) {
@@ -455,7 +455,9 @@ export function EntryList(props: EntryListProps) {
               </span>
             )}
           </h1>
-          <p className="mt-1 text-stone-600 dark:text-stone-400">{props.description}</p>
+          <p className="mt-1 hidden text-stone-600 sm:block dark:text-stone-400">
+            {props.description}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Segmented

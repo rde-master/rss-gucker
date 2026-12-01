@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** Aufruf der eigenen API mit CSRF-Header und deutschen Fehlermeldungen. */
 export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {

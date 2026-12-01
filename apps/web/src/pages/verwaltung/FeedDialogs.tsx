@@ -335,7 +335,7 @@ export function EditFeedDialog({
           </Field>
           <Checkbox
             label="Benachrichtigen"
-            hint="Neue Einträge per Pushover melden (Pushover folgt in einer späteren Phase)."
+            hint="Neue Einträge dieses Feeds per Pushover melden (Einrichtung unter Benachrichtigungen)."
             checked={current.notify}
             onChange={(e) => set({ notify: e.target.checked })}
           />
