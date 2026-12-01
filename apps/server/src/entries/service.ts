@@ -1,0 +1,196 @@
+import { and, desc, eq, inArray, lt, lte, max, ne, or, sql, type SQL } from 'drizzle-orm';
+import type { Entry, EntryCounts, EntryDetail, EntryPage, EntryState } from '@rss-gucker/shared';
+import type { Db } from '../db/client.js';
+import { categories, entries, feeds } from '../db/schema.js';
+import { notFound } from '../lib/errors.js';
+
+export type EntrySort = 'published' | 'seen' | 'read';
+
+export interface EntryQuery {
+  state?: EntryState | undefined;
+  feedId?: number | undefined;
+  categoryId?: number | undefined;
+  sort: EntrySort;
+  limit: number;
+  cursor?: string | undefined;
+}
+
+const sortKeys: Record<EntrySort, SQL<number>> = {
+  published: sql<number>`coalesce(${entries.publishedAt}, ${entries.fetchedAt})`,
+  seen: sql<number>`coalesce(${entries.seenAt}, ${entries.readAt}, ${entries.fetchedAt})`,
+  read: sql<number>`coalesce(${entries.readAt}, ${entries.fetchedAt})`,
+};
+
+function encodeCursor(sortKey: number, id: number): string {
+  return Buffer.from(`${sortKey}:${id}`).toString('base64url');
+}
+
+function decodeCursor(cursor: string): { sortKey: number; id: number } | null {
+  const [a, b] = Buffer.from(cursor, 'base64url').toString().split(':');
+  const sortKey = Number(a);
+  const id = Number(b);
+  return Number.isFinite(sortKey) && Number.isInteger(id) ? { sortKey, id } : null;
+}
+
+const iso = (d: Date | null) => d?.toISOString() ?? null;
+
+function toEntry(e: typeof entries.$inferSelect, feedTitle: string, categoryId: number): Entry {
+  return {
+    id: e.id,
+    feedId: e.feedId,
+    feedTitle,
+    categoryId,
+    title: e.title,
+    link: e.link,
+    author: e.author,
+    publishedAt: iso(e.publishedAt),
+    fetchedAt: e.fetchedAt.toISOString(),
+    summaryText: e.summaryText,
+    imageUrl: e.imageUrl,
+    state: e.state,
+    readLater: e.readLater,
+  };
+}
+
+const feedTitle = sql<string>`coalesce(${feeds.customTitle}, ${feeds.title})`;
+
+export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
+  const sortKey = sortKeys[q.sort];
+  const conditions: SQL[] = [eq(entries.userId, userId)];
+  if (q.feedId) conditions.push(eq(entries.feedId, q.feedId));
+  if (q.categoryId) conditions.push(eq(feeds.categoryId, q.categoryId));
+  if (q.state) conditions.push(eq(entries.state, q.state));
+  const cursor = q.cursor ? decodeCursor(q.cursor) : null;
+  if (cursor) {
+    conditions.push(
+      or(lt(sortKey, cursor.sortKey), and(eq(sortKey, cursor.sortKey), lt(entries.id, cursor.id)))!,
+    );
+  }
+
+  const rows = db
+    .select({ entry: entries, sortKey, feedTitle, categoryId: feeds.categoryId })
+    .from(entries)
+    .innerJoin(feeds, eq(feeds.id, entries.feedId))
+    .where(and(...conditions))
+    .orderBy(desc(sortKey), desc(entries.id))
+    .limit(q.limit + 1)
+    .all();
+
+  const page = rows.slice(0, q.limit);
+  const last = page.at(-1);
+  const snapshotId =
+    db
+      .select({ id: max(entries.id) })
+      .from(entries)
+      .where(eq(entries.userId, userId))
+      .get()?.id ?? 0;
+  return {
+    items: page.map((r) => toEntry(r.entry, r.feedTitle, r.categoryId)),
+    nextCursor: rows.length > q.limit && last ? encodeCursor(last.sortKey, last.entry.id) : null,
+    snapshotId,
+  };
+}
+
+export function getEntry(db: Db, userId: number, id: number): EntryDetail {
+  const row = db
+    .select({
+      entry: entries,
+      feedTitle,
+      siteUrl: feeds.siteUrl,
+      categoryId: categories.id,
+      categoryName: categories.name,
+      categoryColor: categories.color,
+    })
+    .from(entries)
+    .innerJoin(feeds, eq(feeds.id, entries.feedId))
+    .innerJoin(categories, eq(categories.id, feeds.categoryId))
+    .where(and(eq(entries.id, id), eq(entries.userId, userId)))
+    .get();
+  if (!row) throw notFound('Eintrag');
+  return {
+    ...toEntry(row.entry, row.feedTitle, row.categoryId),
+    html: row.entry.summaryHtml,
+    siteUrl: row.siteUrl,
+    categoryName: row.categoryName,
+    categoryColor: row.categoryColor,
+    seenAt: iso(row.entry.seenAt),
+    readAt: iso(row.entry.readAt),
+  };
+}
+
+/** Ungelesen → gesehen (nur ungelesene; gelesene werden nicht zurückgestuft). */
+export function markSeen(db: Db, userId: number, ids: number[], now = new Date()): number {
+  return db
+    .update(entries)
+    .set({ state: 'seen', seenAt: now })
+    .where(and(eq(entries.userId, userId), eq(entries.state, 'unread'), inArray(entries.id, ids)))
+    .run().changes;
+}
+
+/** Popup geöffnet: Eintrag gilt als gelesen. Liefert, ob sich der Zustand geändert hat. */
+export function markRead(db: Db, userId: number, id: number, now = new Date()): boolean {
+  const res = db
+    .update(entries)
+    .set({ state: 'read', readAt: now })
+    .where(and(eq(entries.userId, userId), eq(entries.id, id), ne(entries.state, 'read')))
+    .run();
+  if (res.changes === 0) getEntry(db, userId, id); // wirft 404, falls der Eintrag fehlt
+  return res.changes > 0;
+}
+
+export function markUnread(db: Db, userId: number, id: number): boolean {
+  const res = db
+    .update(entries)
+    .set({ state: 'unread', seenAt: null, readAt: null })
+    .where(and(eq(entries.userId, userId), eq(entries.id, id), ne(entries.state, 'unread')))
+    .run();
+  if (res.changes === 0) getEntry(db, userId, id);
+  return res.changes > 0;
+}
+
+/** Alle ungelesenen bis `maxId` (optional einer Kategorie) als gelesen markieren. */
+export function markAllRead(
+  db: Db,
+  userId: number,
+  opts: { maxId: number; categoryId?: number | undefined },
+  now = new Date(),
+): number {
+  const conditions: SQL[] = [
+    eq(entries.userId, userId),
+    eq(entries.state, 'unread'),
+    lte(entries.id, opts.maxId),
+  ];
+  if (opts.categoryId) {
+    conditions.push(
+      inArray(
+        entries.feedId,
+        db
+          .select({ id: feeds.id })
+          .from(feeds)
+          .where(and(eq(feeds.userId, userId), eq(feeds.categoryId, opts.categoryId))),
+      ),
+    );
+  }
+  return db
+    .update(entries)
+    .set({ state: 'read', readAt: now })
+    .where(and(...conditions))
+    .run().changes;
+}
+
+export function countUnread(db: Db, userId: number): EntryCounts {
+  const rows = db
+    .select({ categoryId: feeds.categoryId, n: sql<number>`count(*)` })
+    .from(entries)
+    .innerJoin(feeds, eq(feeds.id, entries.feedId))
+    .where(and(eq(entries.userId, userId), eq(entries.state, 'unread')))
+    .groupBy(feeds.categoryId)
+    .all();
+  const byCategory: Record<number, number> = {};
+  let unread = 0;
+  for (const r of rows) {
+    byCategory[r.categoryId] = r.n;
+    unread += r.n;
+  }
+  return { unread, byCategory };
+}

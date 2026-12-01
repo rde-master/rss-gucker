@@ -28,6 +28,19 @@ feeds.route(
   ),
 );
 
+/** Feed mit vielen Einträgen (absteigend datiert) zum Testen des Scrollens. */
+function manyItems(name: string, count: number): string {
+  const base = Date.UTC(2026, 10, 30, 12, 0, 0);
+  const items = Array.from({ length: count }, (_, i) => {
+    const n = i + 1;
+    const date = new Date(base - i * 3_600_000).toUTCString();
+    return `<item><guid>${name}-${n}</guid><title>${name} Eintrag ${n}</title><link>https://example.com/${name}/${n}</link><pubDate>${date}</pubDate><description>&lt;p&gt;Text zu ${name} ${n}. ${'Etwas Fülltext für eine realistische Höhe. '.repeat(3)}&lt;/p&gt;</description></item>`;
+  }).join('');
+  return `<?xml version="1.0"?><rss version="2.0"><channel><title>${name}</title><link>https://example.com/${name}</link>${items}</channel></rss>`;
+}
+feeds.route('/viele.xml', send(manyItems('Viele', 40), 'application/rss+xml'));
+feeds.route('/wenige.xml', send(manyItems('Wenige', 4), 'application/rss+xml'));
+
 const config = loadConfig({ ...process.env, SCHEDULER_ENABLED: 'false', COOKIE_SECURE: 'false' });
 rmSync(config.dataDir, { recursive: true, force: true });
 const database = openDatabase(config.dataDir);
