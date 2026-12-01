@@ -11,6 +11,7 @@ import { ReadPage } from './pages/ReadPage';
 import { SearchPage } from './pages/SearchPage';
 import { SeenPage } from './pages/SeenPage';
 import { AccountPage } from './pages/verwaltung/AccountPage';
+import { ApiPage } from './pages/verwaltung/ApiPage';
 import { CategoriesPage } from './pages/verwaltung/CategoriesPage';
 import { FeedsPage } from './pages/verwaltung/FeedsPage';
 import { SettingsPage } from './pages/verwaltung/SettingsPage';
@@ -47,6 +48,7 @@ export const router = createBrowserRouter([
               { path: 'kategorien', element: <CategoriesPage /> },
               { path: 'einstellungen', element: <SettingsPage /> },
               { path: 'konto', element: <AccountPage /> },
+              { path: 'api', element: <ApiPage /> },
               { path: 'nutzer', element: <UsersPage /> },
             ],
           },
