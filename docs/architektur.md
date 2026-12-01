@@ -12,23 +12,31 @@ Browser ──HTTPS──▶ Reverse Proxy ──HTTP──▶ Fastify (apps/ser
 
 ## Pakete
 
-| Paket             | Aufgabe                                                       |
-| ----------------- | ------------------------------------------------------------- |
-| `apps/server`     | HTTP-Server, Datenbank, Migrationen, später Scheduler und MCP |
-| `apps/web`        | React-Oberfläche, wird gebaut und vom Server ausgeliefert     |
-| `packages/shared` | Typen und Zod-Schemas, die Server und Web gemeinsam nutzen    |
+| Paket             | Aufgabe                                                     |
+| ----------------- | ----------------------------------------------------------- |
+| `apps/server`     | HTTP-Server, Datenbank, Migrationen, Scheduler, API und MCP |
+| `apps/web`        | React-Oberfläche, wird gebaut und vom Server ausgeliefert   |
+| `packages/shared` | Typen und Zod-Schemas, die Server und Web gemeinsam nutzen  |
 
-## Datenmodell (Stand Phase 2)
+## Datenmodell
 
-| Tabelle      | Inhalt                                                                    |
-| ------------ | ------------------------------------------------------------------------- |
-| `users`      | Konto, Rolle, Argon2id-Hash, Sperre, Fehlversuche                         |
-| `sessions`   | SHA-256 des Sitzungstokens, Ablauf (gleitend)                             |
-| `settings`   | Einstellungen pro Nutzer (Intervall, Thema, später weitere)               |
-| `categories` | Name, Farbe, Reihenfolge – pro Nutzer                                     |
-| `feeds`      | Adresse, Kategorie, Intervall, Abrufstatus (ETag, Fehler, nächster Abruf) |
-| `entries`    | Einträge mit bereinigtem HTML, Text, Zustand; Dubletten-Hash je Feed      |
-| `events`     | Rohereignisse für die Statistik (Anmeldungen, Abrufe, Änderungen)         |
+| Tabelle            | Inhalt                                                                      |
+| ------------------ | --------------------------------------------------------------------------- |
+| `users`            | Konto, Rolle, Argon2id-Hash, Sperre, Fehlversuche                           |
+| `sessions`         | SHA-256 des Sitzungstokens, Ablauf (gleitend)                               |
+| `settings`         | Einstellungen pro Nutzer (Intervall, Thema, Darstellung, Fristen, Pushover) |
+| `categories`       | Name, Farbe, Reihenfolge – pro Nutzer                                       |
+| `feeds`            | Adresse, Kategorie, Intervall, Abrufstatus (ETag, Fehler, nächster Abruf)   |
+| `entries`          | Einträge mit bereinigtem HTML, Text, Zustand; Dubletten-Hash je Feed        |
+| `events`           | Rohereignisse für die Statistik (Anmeldungen, Abrufe, Änderungen)           |
+| `stats_daily`      | Verdichtete Tageswerte für die Statistik (bleiben dauerhaft)                |
+| `images`           | Zwischengespeicherte Bilder und Feed-Icons (Datei im Volume)                |
+| `entry_tombstones` | Hash gelöschter Einträge je Feed (kein erneutes Auftauchen)                 |
+| `entries_fts`      | FTS5-Index über Titel und Text (per Trigger aktuell)                        |
+| `tokens`           | API- und Widget-Token (nur SHA-256)                                         |
+| `ai_results`       | KI-Ergebnis je Eintrag (Zusammenfassung, Schlagwörter, Relevanz)            |
+| `widgets`          | Widget-Konfigurationen für Scriptable                                       |
+| `notifications`    | Verlauf gesendeter Pushover-Nachrichten                                     |
 
 Feeds, Kategorien, Einträge und Einstellungen gehören immer genau einem Nutzer; jede Abfrage filtert nach dem angemeldeten Nutzer.
 
@@ -88,6 +96,12 @@ Widget-Konfigurationen (`widgets`) legen Filter (alle, Kategorie, Feed), Beschri
 ## PWA und mobile Ansicht
 
 `vite-plugin-pwa` erzeugt Manifest und Service Worker. Der Service Worker hält nur die App-Hülle vor; `/api` und `/mcp` werden nie aus dem Cache beantwortet. Die Registrierung erfolgt über `registerSW.js` (kein Inline-Skript, passend zur CSP). Auf schmalen Bildschirmen gibt es eine untere Navigationsleiste, ein „Mehr“-Menü und ein Vollbild-Popup mit Wischgesten (links/rechts = nächster/vorheriger Eintrag).
+
+## Statistik
+
+Rohereignisse (`events`) werden stündlich für alle abgeschlossenen Tage zu Tageswerten in `stats_daily` verdichtet (`stats/rollup.ts`, je Tag nach lokaler Zeit, Nutzer, Kennzahl, Feed und optionaler Aufteilung wie Wochentag-Stunde, Ansicht oder Benachrichtigungs-Auslöser). Rohereignisse älter als 30 Tage werden danach gelöscht; die Tageswerte bleiben.
+
+Damit die Lesequote nach dem Löschen alter Einträge stimmt, hält die Bereinigung (und das Löschen eines Feeds) vorher fest, wie die Einträge ausgegangen sind (`outcome.read/seen/unread` je Abruftag und Feed). `GET /api/stats` kombiniert verdichtete Tage, heutige Rohereignisse und vorhandene Einträge; `GET /api/stats/system` liefert Admins nur Summen über alle Nutzer, nie Inhalte.
 
 ## Ausgehende Abrufe
 
