@@ -61,6 +61,8 @@ docs/           Dokumentation (Deutsch)
 - **CSRF:** Ändernde `/api`-Anfragen brauchen `X-Requested-With: rss-gucker` (der Web-Client setzt ihn in `apps/web/src/lib/api.ts`).
 - **Drizzle-Falle:** In `sql`-Unterabfragen setzt Drizzle keine Tabellennamen vor Spalten (`${feeds.userId}` → `"user_id"`). Korrelierte Unterabfragen deshalb voll qualifiziert als Text schreiben (`"feeds"."user_id" = "users"."id"`) und mit mehreren Datensätzen testen.
 - **Fehler** an die Oberfläche als `AppError` (deutsche Meldung + Code); Eingaben mit `parse(schema, …)` aus `lib/validate.ts`. Gemeinsame Schemas liegen in `packages/shared/src/api.ts`.
+- **Gesehen-Erkennung** (`apps/web/src/components/entries/EntryList.tsx`): Nur Karten zählen, die sichtbar waren und den Bildbereich nach oben verlassen. Ausgehängte Karten (Neuladen, Umgruppieren) melden Position 0 und werden deshalb ignoriert. E2E-Tests dürfen nicht unbeabsichtigt scrollen – Playwright scrollt zu Klickzielen, und das markiert zu Recht Einträge als gesehen.
+- **Bilder** zeigt die Oberfläche erst ab Phase 4 (eigener Zwischenspeicher, CSP `img-src 'self'`); bis dahin entfernt das Popup eingebettete Medien.
 - **Ereignisse** für die Statistik mit `recordEvent()`; Typen in `eventTypes` (`packages/shared`).
 
 ## Versionen und Releases
