@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addFeedViaApi, FEED_HOST, loginAsFreshUser } from './helpers';
+import { addFeedViaApi, entryState, FEED_HOST, loginAsFreshUser } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await loginAsFreshUser(page);
@@ -59,10 +59,10 @@ test('Später lesen im Popup und per Taste s, eigene Ansicht', async ({ page }) 
     page
       .locator('article[data-entry-id]')
       .filter({ hasText: 'Wenige Eintrag 2' })
-      .locator('svg[aria-label="Später lesen"]'),
-  ).toBeVisible();
+      .getByRole('button', { name: 'Später lesen' }),
+  ).toHaveAttribute('aria-pressed', 'true');
 
-  await page.getByRole('link', { name: 'Später lesen', exact: true }).click();
+  await page.getByRole('link', { name: /^Später lesen/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Später lesen' })).toBeVisible();
   const cards = page.locator('article[data-entry-id]');
   await expect(cards).toHaveCount(2);
@@ -75,6 +75,47 @@ test('Später lesen im Popup und per Taste s, eigene Ansicht', async ({ page }) 
   await page.reload();
   await expect(page.locator('article[data-entry-id]')).toHaveCount(1);
 });
+
+for (const mode of ['list', 'tiles'] as const) {
+  test(`Lesezeichen auf der Karte merkt vor, ohne das Popup zu öffnen (${mode})`, async ({
+    page,
+  }) => {
+    await page.request.patch('/api/settings', {
+      headers: { 'X-Requested-With': 'rss-gucker' },
+      data: { viewMode: mode },
+    });
+    await addFeedViaApi(page, '/wenige.xml');
+    await page.goto('/');
+    const card = page.locator('article[data-entry-id]').filter({ hasText: 'Wenige Eintrag 3' });
+    const bookmark = card.getByRole('button', { name: 'Später lesen' });
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+
+    const saved = page.waitForResponse((r) => r.url().includes('/read-later') && r.ok());
+    await bookmark.click();
+    await saved;
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await entryState(page, 'Wenige Eintrag 3')).toBe('unread');
+
+    // Per Tastatur wieder aufheben (Enter auf dem Lesezeichen öffnet kein Popup).
+    await bookmark.focus();
+    await page.keyboard.press('Enter');
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await bookmark.click();
+    // Seitenleiste (nur Desktop): vorgemerkte Artikel und davon ungelesene.
+    if (test.info().project.name === 'desktop') {
+      await expect(page.getByRole('link', { name: /^Später lesen/ })).toHaveAccessibleName(
+        /1 Artikel, davon 1 ungelesen/,
+      );
+    }
+
+    await page.getByRole('link', { name: /^Später lesen/ }).click();
+    const cards = page.locator('article[data-entry-id]');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText('Wenige Eintrag 3');
+  });
+}
 
 test('Volltextsuche mit Hervorhebung und Filtern', async ({ page }) => {
   await addFeedViaApi(page, '/bilder.xml');
