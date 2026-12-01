@@ -73,6 +73,9 @@ docs/           Dokumentation (Deutsch)
 - **Widget-Token** gilt nur für `GET /api/widget/:id`. Neue Endpunkte dürfen es nie akzeptieren.
 - **Optimistische Schalter**: `onMutate` von TanStack Query läuft asynchron – kontrollierte Checkboxen brauchen zusätzlich lokalen Zustand, sonst springen sie kurz zurück.
 - **Shell-Falle**: `pkill -f` mit einem Muster, das in der eigenen Befehlszeile steht, beendet die eigene Shell (z. B. `pkill -f "test/e2e-serve[r].ts"` verwenden).
+- **Barrierefreiheit**: `e2e/barrierefreiheit.spec.ts` prüft jede Seite mit axe. Neue Seiten in die Liste aufnehmen. Hinweistext `text-stone-500` wird im Dunkelmodus per CSS auf `stone-400` gehoben; Haupt-Schaltflächen nutzen `brand-700` (Kontrast).
+- **Neue Seiten** außerhalb der Lese-Ansichten im Router per `lazyPage()` einbinden (eigene Datei im Build).
+- **Betrieb**: Sicherung nur über `cli/backup.js` (SQLite-Online-Backup), nie Datei im laufenden Betrieb kopieren. Lasttest mit `pnpm --filter @rss-gucker/server loadtest`.
 - **Ereignisse** für die Statistik mit `recordEvent()`; Typen in `eventTypes` (`packages/shared`). Ereignisse zu Einträgen tragen `feedId`, sonst fehlen sie in den Feed-Ranglisten. Neue Ereignistypen brauchen einen Eintrag in `MAPPINGS` (`stats/aggregate.ts`).
 - **Statistik**: Einträge nie direkt löschen – vorher `recordOutcomes()` (macht `runCleanup()` und `FeedService.remove()`), sonst geht die Lesequote verloren.
 - **Diagramme**: Farben als CSS-Variablen `--chart-*`/`--heat-*` in `index.css`, hell und dunkel getrennt; geprüft mit dem Palette-Validator des dataviz-Skills.
@@ -80,7 +83,7 @@ docs/           Dokumentation (Deutsch)
 ## Versionen und Releases
 
 - Conventional Commits auf Englisch. `feat` → Minor, `fix`/`perf` → Patch.
-- **Bis 1.0.0 (Phase 8):** Das Tag `v0.0.0` markiert den Start, Breaking Changes erhöhen nur die Minor-Version (`releaseRules` in `.releaserc.json`). Für 1.0.0 diese Regel entfernen und mit einem `feat!:`-Commit freigeben.
+- **Ab 1.0.0** gilt Semantic Versioning ohne Sonderregel: Breaking Changes (`feat!:` bzw. `BREAKING CHANGE:`) erhöhen die Hauptversion. Nur einsetzen, wenn Betreiber eingreifen müssen (z. B. geänderte Umgebungsvariablen, nicht rückwärtskompatible API).
 - semantic-release läuft nach dem Merge in `main`, schreibt `CHANGELOG.md`, setzt das Tag und erstellt das GitHub-Release. Danach baut `image.yml` das Image (`X.Y.Z`, `X.Y`, `X`, `latest`). Push auf `dev` erzeugt das Tag `dev`.
 - Pull Requests werden mit **Merge-Commit** gemergt (nicht Squash), damit semantic-release die einzelnen Commit-Typen auswerten kann.
 - `main` ist per Ruleset „main schützen“ geschützt. Einzige Ausnahme sind Deploy-Keys; der einzige Key („semantic-release“, Secret `RELEASE_DEPLOY_KEY`) dient nur dem Release-Workflow. Keine weiteren Deploy-Keys anlegen.

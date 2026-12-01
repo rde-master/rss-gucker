@@ -38,6 +38,11 @@ Die Integrationstests starten Fastify mit `inject()` gegen eine temporäre SQLit
 
 Playwright startet `apps/server/test/e2e-server.ts` auf Port 3100 (Daten in `test-results/e2e-data`, bei jedem Start frisch) und einen Beispiel-Feed-Server auf Port 3101. Nur dieses Testskript erlaubt Abrufe von `127.0.0.1`; die App selbst kennt keine Einstellung, um die Sperre privater Adressen abzuschalten. Die Web-App muss vorher gebaut sein (`pnpm build`).
 
+## Barrierefreiheit und Lasttest
+
+- `e2e/barrierefreiheit.spec.ts` prüft alle Seiten mit axe (WCAG 2.1 AA), hell und dunkel, Desktop und mobil.
+- `pnpm --filter @rss-gucker/server loadtest [nutzer] [feeds] [einträge]` misst Abruf und Abfragen mit einer temporären Datenbank (Standard: 5 Nutzer × 50 Feeds × 100 Einträge). Richtwerte (Stand 1.0): Übersicht ≈ 20 ms, Feed-Liste ≈ 6 ms, Suche ≈ 10 ms, Statistik ≈ 0,2 s, erneuter Abruf von 250 Feeds ≈ 9 s.
+
 ## Datenbank und Migrationen
 
 Das Schema steht in `apps/server/src/db/schema.ts`. Nach einer Änderung:
