@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/rde-master/rss-gucker/compare/v0.6.0...v0.7.0) (2026-12-01)
+
+### Features
+
+* **server:** record the feed on entry events for per-feed statistics ([a30dc8a](https://github.com/rde-master/rss-gucker/commit/a30dc8a3a2f18c319cc258f4d465340e3674bc45))
+* **server:** roll up events into daily statistics and serve user and system stats ([a08d14e](https://github.com/rde-master/rss-gucker/commit/a08d14e9bbac5b36db5dc2f73c7318b777236159))
+* **shared:** add statistics response types and feed health ([a5f0a92](https://github.com/rde-master/rss-gucker/commit/a5f0a92e4e2dfaadd7ae9e7aa185383bacdbd556))
+* **web:** add statistics page with charts, rankings, heatmap and feed health ([6baed19](https://github.com/rde-master/rss-gucker/commit/6baed192e7453c73c4a6712d18dff52d8950c5cd))
+
 ## [0.6.0](https://github.com/rde-master/rss-gucker/compare/v0.5.0...v0.6.0) (2026-12-01)
 
 ### Features
