@@ -23,7 +23,7 @@ Die Stack-Datei [`compose.yaml`](../compose.yaml) startet einen Dienst mit:
 
 ## Erster Start
 
-Beim ersten Start gibt es noch keinen Nutzer. Die App legt dann aus `ADMIN_USERNAME` und `ADMIN_PASSWORD` den ersten Admin an (Passwort mindestens 12 Zeichen). Fehlen die Werte, bricht der Start mit einer Meldung ab. Nach dem ersten Start `ADMIN_PASSWORD` wieder entfernen – es wird nicht mehr gelesen. Weitere Nutzer legt der Admin unter **Verwaltung › Nutzer** an.
+Beim ersten Start gibt es noch keinen Nutzer. Die App legt dann aus `ADMIN_PASSWORD` (mindestens 12 Zeichen) und `ADMIN_USERNAME` (optional, Standard `admin`) den ersten Admin an. Fehlt das Passwort, bricht der Start mit einer Meldung ab. Nach dem ersten Start `ADMIN_PASSWORD` wieder entfernen – es wird nicht mehr gelesen. Weitere Nutzer legt der Admin unter **Verwaltung › Nutzer** an.
 
 ## Anmeldung und Sperren
 

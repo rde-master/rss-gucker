@@ -51,7 +51,7 @@ export async function ensureInitialAdmin(
   if (existing > 0) return 'exists';
   if (!admin) {
     throw new Error(
-      'Es gibt noch keinen Nutzer. Für den ersten Start ADMIN_USERNAME und ADMIN_PASSWORD setzen.',
+      'Es gibt noch keinen Nutzer. Für den ersten Start ADMIN_PASSWORD setzen (ADMIN_USERNAME optional, Standard: admin).',
     );
   }
   const username = usernameSchema.safeParse(admin.username);
