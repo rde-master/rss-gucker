@@ -2,14 +2,16 @@
 
 Selbst gehosteter RSS-Reader als Web-App. Ruft Feeds regelmäßig ab, zeigt ungelesene Einträge als Liste oder Kacheln, markiert Einträge beim Durchscrollen automatisch und stellt die Inhalte über eine API und einen MCP-Server für KI-Werkzeuge bereit.
 
-> **Stand:** Grundgerüst (Phase 1 von 8). Die Funktionen entstehen schrittweise nach [`PLAN.md`](PLAN.md).
+> **Stand:** Phase 2 von 8 – Nutzer, Feeds und Abruf. Die Funktionen entstehen schrittweise nach [`PLAN.md`](PLAN.md).
 
 ## Schnellstart mit Docker
 
 ```sh
 curl -O https://raw.githubusercontent.com/rde-master/rss-gucker/main/compose.yaml
-docker compose up -d
+ADMIN_PASSWORD='ein-langes-passwort' docker compose up -d
 ```
+
+Beim ersten Start legt die App aus `ADMIN_USERNAME` (Standard `admin`) und `ADMIN_PASSWORD` den ersten Admin an.
 
 Die App läuft dann auf Port 3000. Datenbank und Bilder liegen im Volume `rss-gucker-data` (`/data` im Container). Für den Betrieb im Internet gehört ein Reverse Proxy mit HTTPS davor – siehe [docs/betrieb.md](docs/betrieb.md).
 

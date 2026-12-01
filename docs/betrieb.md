@@ -19,7 +19,23 @@ Die Stack-Datei [`compose.yaml`](../compose.yaml) startet einen Dienst mit:
 - Nutzer `node` (UID 1000), ohne Root-Rechte und ohne Linux-Capabilities
 - Healthcheck auf `/api/health`
 
-Über Umgebungsvariablen der Stack-Umgebung lassen sich steuern: `RSS_GUCKER_TAG` (Standard `latest`), `RSS_GUCKER_PORT` (Standard `3000`), `LOG_LEVEL`, `TRUST_PROXY`.
+Über Umgebungsvariablen der Stack-Umgebung lassen sich steuern: `RSS_GUCKER_TAG` (Standard `latest`), `RSS_GUCKER_PORT` (Standard `3000`), `LOG_LEVEL`, `TRUST_PROXY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` und `TZ`. Alle weiteren Einstellungen stehen in [`.env.example`](../.env.example).
+
+## Erster Start
+
+Beim ersten Start gibt es noch keinen Nutzer. Die App legt dann aus `ADMIN_USERNAME` und `ADMIN_PASSWORD` den ersten Admin an (Passwort mindestens 12 Zeichen). Fehlen die Werte, bricht der Start mit einer Meldung ab. Nach dem ersten Start `ADMIN_PASSWORD` wieder entfernen – es wird nicht mehr gelesen. Weitere Nutzer legt der Admin unter **Verwaltung › Nutzer** an.
+
+## Anmeldung und Sperren
+
+- Sitzungen gelten 30 Tage und verlängern sich bei Nutzung (`SESSION_DAYS`).
+- Nach 5 Fehlversuchen ist ein Konto 15 Minuten gesperrt (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES`). Ein Admin kann die Sperre durch Zurücksetzen des Passworts oder Entsperren aufheben.
+- Zusätzlich sind pro IP höchstens 20 Anmeldeversuche in 15 Minuten möglich (`LOGIN_IP_LIMIT`, `LOGIN_IP_WINDOW_MINUTES`). Damit das hinter dem Reverse Proxy pro Client wirkt, muss `TRUST_PROXY` gesetzt sein.
+
+## Feed-Abruf
+
+Ein Scheduler im Serverprozess prüft alle 30 Sekunden, welche Feeds fällig sind, und ruft höchstens `FETCH_CONCURRENCY` gleichzeitig ab. Jeder Abruf nutzt ETag und Last-Modified, hat ein Zeitlimit (`FETCH_TIMEOUT_SECONDS`) und eine Größenbegrenzung (`FETCH_MAX_MB`). Nach Fehlern verdoppelt sich die Wartezeit je Fehler bis höchstens 24 Stunden; ein `Retry-After` des Servers wird beachtet.
+
+Ausgehende Abrufe gehen nur an öffentliche Adressen: private, lokale und Link-Local-Netze sind gesperrt – auch nach Weiterleitungen und wenn ein Name erst bei der Auflösung auf eine solche Adresse zeigt. Feeds aus dem eigenen Heimnetz lassen sich deshalb bewusst nicht abonnieren.
 
 ## Reverse Proxy
 

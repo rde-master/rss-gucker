@@ -1,4 +1,5 @@
 import { themeLabels, themes, type Theme } from '@rss-gucker/shared';
+import { useMe, useUpdateSettings } from '../lib/queries';
 import { useTheme } from '../lib/theme';
 
 const icons: Record<Theme, React.ReactNode> = {
@@ -47,6 +48,13 @@ const icons: Record<Theme, React.ReactNode> = {
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const me = useMe();
+  const update = useUpdateSettings();
+  const choose = (value: Theme) => {
+    setTheme(value);
+    // Angemeldet: Wahl auch serverseitig pro Nutzer speichern.
+    if (me.data && me.data.settings.theme !== value) update.mutate({ theme: value });
+  };
 
   return (
     <div
@@ -62,7 +70,7 @@ export function ThemeToggle() {
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => setTheme(value)}
+            onClick={() => choose(value)}
             className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${
               active
                 ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'

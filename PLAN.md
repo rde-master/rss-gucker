@@ -44,16 +44,17 @@ Claude Code prüft zu Beginn von Phase 1 die aktuellen Versionen der Bibliotheke
 
 ### 4.1 Nutzer und Anmeldung
 
-- Mehrere Nutzer, keine öffentliche Registrierung. Nur ein Admin legt Nutzer an, sperrt sie und setzt Passwörter zurück.
+- Mehrere Nutzer, keine öffentliche Registrierung. Nur ein Admin legt Nutzer an, sperrt sie, setzt Passwörter zurück, ändert Rollen und löscht Nutzer samt ihrer Daten. Der letzte aktive Admin kann weder gesperrt, gelöscht noch herabgestuft werden.
+- Jeder Nutzer kann sein eigenes Passwort ändern (mit Angabe des bisherigen).
 - Der erste Admin entsteht beim ersten Start aus Umgebungsvariablen.
-- Lokaler Login mit Benutzername und Passwort (Argon2id), Sitzung über ein sicheres HttpOnly-Cookie. Kein 2FA, kein SSO.
+- Lokaler Login mit Benutzername und Passwort (Argon2id), Sitzung über ein sicheres HttpOnly-Cookie. Die Sitzung gilt 30 Tage und verlängert sich bei jeder Nutzung (per Umgebungsvariable einstellbar). Kein 2FA, kein SSO.
 - Sperre nach mehreren Fehlversuchen: nach 5 Fehlversuchen 15 Minuten Sperre pro Konto, zusätzlich Ratenbegrenzung pro IP. Beide Werte sind per Umgebungsvariable einstellbar.
 - Jeder Nutzer hat eigene Feeds, Kategorien, Einstellungen, Lesestatus, Tokens und Statistik. Nutzer sehen nichts voneinander.
 
 ### 4.2 Feeds und Kategorien
 
 - Feeds anlegen, bearbeiten, pausieren, löschen. Bei Eingabe einer Website-Adresse sucht die App den Feed selbst (Link-Tags im HTML, übliche Pfade) und bietet Treffer zur Auswahl an.
-- Jeder Feed gehört zu genau einer Kategorie. Keine Unterkategorien.
+- Jeder Feed gehört zu genau einer Kategorie. Keine Unterkategorien. Jeder neue Nutzer erhält automatisch die Kategorie „Allgemein“.
 - Jede Kategorie hat einen Namen und eine Farbe. Einträge werden in der Übersicht mit der Farbe ihrer Kategorie umrandet.
 - Abrufintervall pro Feed einstellbar. Ist keines gesetzt, gilt das globale Intervall des Nutzers (Standard 30 Minuten).
 - Der Abruf nutzt ETag und Last-Modified, hat Zeitlimits und eine Größenbegrenzung und verlängert bei wiederholten Fehlern die Wartezeit. Fehlerstatus und letzter erfolgreicher Abruf sind in der Feed-Verwaltung sichtbar.

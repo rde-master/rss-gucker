@@ -1,0 +1,229 @@
+import { z } from 'zod';
+import { themes } from './theme.js';
+
+// ---- Grenzwerte ---------------------------------------------------------------
+
+export const PASSWORD_MIN_LENGTH = 12;
+export const INTERVAL_MIN_MINUTES = 5;
+export const INTERVAL_MAX_MINUTES = 1440;
+export const DEFAULT_CATEGORY = { name: 'Allgemein', color: '#64748b' } as const;
+
+// ---- Eingaben -----------------------------------------------------------------
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .min(3, 'Der Benutzername muss mindestens 3 Zeichen lang sein')
+  .max(32, 'Der Benutzername darf höchstens 32 Zeichen lang sein')
+  .regex(/^[a-zA-Z0-9._-]+$/, 'Erlaubt sind Buchstaben, Ziffern, Punkt, Binde- und Unterstrich');
+
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Das Passwort muss mindestens ${PASSWORD_MIN_LENGTH} Zeichen lang sein`)
+  .max(256, 'Das Passwort darf höchstens 256 Zeichen lang sein');
+
+export const roleSchema = z.enum(['admin', 'user']);
+export type Role = z.infer<typeof roleSchema>;
+
+export const loginRequestSchema = z.object({
+  username: z.string().trim().min(1, 'Bitte Benutzernamen eingeben').max(64),
+  password: z.string().min(1, 'Bitte Passwort eingeben').max(256),
+});
+export type LoginRequest = z.infer<typeof loginRequestSchema>;
+
+export const changePasswordRequestSchema = z.object({
+  currentPassword: z.string().min(1, 'Bitte das bisherige Passwort eingeben').max(256),
+  newPassword: passwordSchema,
+});
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+
+export const createUserRequestSchema = z.object({
+  username: usernameSchema,
+  password: passwordSchema,
+  role: roleSchema.default('user'),
+});
+export type CreateUserRequest = z.input<typeof createUserRequestSchema>;
+
+export const updateUserRequestSchema = z
+  .object({ disabled: z.boolean(), role: roleSchema })
+  .partial();
+export type UpdateUserRequest = z.infer<typeof updateUserRequestSchema>;
+
+export const resetPasswordRequestSchema = z.object({ password: passwordSchema });
+export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
+
+const intervalSchema = z
+  .number()
+  .int()
+  .min(
+    INTERVAL_MIN_MINUTES,
+    `Das Intervall muss mindestens ${INTERVAL_MIN_MINUTES} Minuten betragen`,
+  )
+  .max(
+    INTERVAL_MAX_MINUTES,
+    `Das Intervall darf höchstens ${INTERVAL_MAX_MINUTES} Minuten betragen`,
+  );
+
+export const updateSettingsRequestSchema = z
+  .object({
+    fetchIntervalMinutes: intervalSchema,
+    theme: z.enum(themes),
+  })
+  .partial();
+export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequestSchema>;
+
+const colorSchema = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/, 'Die Farbe muss als #RRGGBB angegeben werden')
+  .transform((c) => c.toLowerCase());
+
+export const categoryInputSchema = z.object({
+  name: z.string().trim().min(1, 'Bitte einen Namen eingeben').max(50, 'Höchstens 50 Zeichen'),
+  color: colorSchema,
+});
+export type CategoryInput = z.input<typeof categoryInputSchema>;
+
+export const categoryUpdateSchema = categoryInputSchema
+  .extend({ position: z.number().int().min(0).max(10000) })
+  .partial();
+export type CategoryUpdate = z.input<typeof categoryUpdateSchema>;
+
+const feedUrlSchema = z.string().trim().min(1, 'Bitte eine Adresse eingeben').max(2048);
+
+export const discoverRequestSchema = z.object({ url: feedUrlSchema });
+export type DiscoverRequest = z.infer<typeof discoverRequestSchema>;
+
+export const createFeedRequestSchema = z.object({
+  url: feedUrlSchema,
+  categoryId: z.number().int().positive('Bitte eine Kategorie wählen'),
+  title: z.string().trim().max(200).optional(),
+  intervalMinutes: intervalSchema.nullable().optional(),
+  notify: z.boolean().optional(),
+});
+export type CreateFeedRequest = z.infer<typeof createFeedRequestSchema>;
+
+export const updateFeedRequestSchema = z
+  .object({
+    title: z.string().trim().max(200).nullable(),
+    categoryId: z.number().int().positive(),
+    intervalMinutes: intervalSchema.nullable(),
+    notify: z.boolean(),
+    paused: z.boolean(),
+  })
+  .partial();
+export type UpdateFeedRequest = z.infer<typeof updateFeedRequestSchema>;
+
+// ---- Antworten ----------------------------------------------------------------
+
+export interface UserSettings {
+  fetchIntervalMinutes: number;
+  theme: (typeof themes)[number];
+}
+
+export interface Me {
+  id: number;
+  username: string;
+  role: Role;
+  settings: UserSettings;
+}
+
+export interface UserSummary {
+  id: number;
+  username: string;
+  role: Role;
+  disabled: boolean;
+  lockedUntil: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+  feedCount: number;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  color: string;
+  position: number;
+  feedCount: number;
+}
+
+export type FeedFormat = 'rss' | 'atom' | 'rdf' | 'json';
+
+export interface Feed {
+  id: number;
+  url: string;
+  siteUrl: string | null;
+  /** Angezeigter Titel (eigener Titel oder Titel aus dem Feed). */
+  title: string;
+  feedTitle: string;
+  customTitle: string | null;
+  description: string | null;
+  categoryId: number;
+  intervalMinutes: number | null;
+  effectiveIntervalMinutes: number;
+  notify: boolean;
+  paused: boolean;
+  lastFetchedAt: string | null;
+  lastSuccessAt: string | null;
+  nextFetchAt: string | null;
+  errorCount: number;
+  lastError: string | null;
+  entryCount: number;
+  createdAt: string;
+}
+
+export interface FeedCandidate {
+  url: string;
+  title: string;
+  format: FeedFormat;
+  itemCount: number;
+}
+
+export interface Entry {
+  id: number;
+  feedId: number;
+  feedTitle: string;
+  categoryId: number;
+  title: string;
+  link: string | null;
+  author: string | null;
+  publishedAt: string | null;
+  fetchedAt: string;
+  summaryText: string | null;
+  imageUrl: string | null;
+  state: 'unread' | 'seen' | 'read';
+  readLater: boolean;
+}
+
+export interface EntryPage {
+  items: Entry[];
+  nextCursor: string | null;
+}
+
+export interface ApiErrorBody {
+  error: string;
+  code?: string;
+  details?: { path: string; message: string }[];
+}
+
+// ---- Ereignisse (Statistik) ---------------------------------------------------
+
+export const eventTypes = [
+  'auth.login',
+  'auth.login_failed',
+  'auth.logout',
+  'auth.password_changed',
+  'user.created',
+  'user.updated',
+  'user.password_reset',
+  'user.deleted',
+  'settings.updated',
+  'category.created',
+  'category.updated',
+  'category.deleted',
+  'feed.discover',
+  'feed.created',
+  'feed.updated',
+  'feed.deleted',
+  'feed.fetch',
+] as const;
+export type EventType = (typeof eventTypes)[number];

@@ -15,6 +15,14 @@ pnpm dev
 
 `pnpm dev` startet den Server mit `tsx watch` auf Port 3000 und Vite auf Port 5173. Vite leitet `/api` und `/mcp` an den Server weiter. Die Entwicklungsdatenbank liegt in `apps/server/data/` (nicht im Repo).
 
+Eine `.env`-Datei liest der Server nicht; die Werte als Umgebungsvariablen setzen, z. B.:
+
+```sh
+ADMIN_USERNAME=admin ADMIN_PASSWORD=entwicklung-123 COOKIE_SECURE=false pnpm dev
+```
+
+`COOKIE_SECURE=false` ist nur nötig, wenn die App über eine andere Adresse als `localhost` ohne HTTPS aufgerufen wird.
+
 ## Prüfungen
 
 | Befehl              | Inhalt                                            |
@@ -26,7 +34,9 @@ pnpm dev
 | `pnpm check`        | alles oben zusammen                               |
 | `pnpm test:e2e`     | Playwright, Desktop und Mobil (nach `pnpm build`) |
 
-Die Integrationstests starten Fastify mit `inject()` gegen eine temporäre SQLite-Datei. Playwright startet den gebauten Server auf Port 3100 mit Daten in `test-results/e2e-data`.
+Die Integrationstests starten Fastify mit `inject()` gegen eine temporäre SQLite-Datei und einen lokalen Testserver mit Beispiel-Feeds (`apps/server/test/fixtures`).
+
+Playwright startet `apps/server/test/e2e-server.ts` auf Port 3100 (Daten in `test-results/e2e-data`, bei jedem Start frisch) und einen Beispiel-Feed-Server auf Port 3101. Nur dieses Testskript erlaubt Abrufe von `127.0.0.1`; die App selbst kennt keine Einstellung, um die Sperre privater Adressen abzuschalten. Die Web-App muss vorher gebaut sein (`pnpm build`).
 
 ## Datenbank und Migrationen
 

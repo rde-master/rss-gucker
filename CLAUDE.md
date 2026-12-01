@@ -28,7 +28,7 @@ Selbst gehosteter RSS-Reader (Web-App, API, MCP-Server) in einem Docker-Containe
 | `pnpm check`                         | Lint, Formatprüfung, Typprüfung, Unit-Tests – vor jedem Push |
 | `pnpm build`                         | Alle Pakete bauen (`shared` → `server` und `web`)            |
 | `pnpm test` / `pnpm test:watch`      | Vitest (Unit und Integration)                                |
-| `pnpm test:e2e`                      | Playwright gegen den gebauten Server (vorher `pnpm build`)   |
+| `pnpm test:e2e`                      | Playwright gegen `test/e2e-server.ts` (vorher `pnpm build`)  |
 | `pnpm format`                        | Prettier schreiben                                           |
 | `pnpm db:generate --name <name>`     | Migration aus `apps/server/src/db/schema.ts` erzeugen        |
 | `docker build -t rss-gucker:local .` | Image lokal bauen                                            |
@@ -57,6 +57,11 @@ docs/           Dokumentation (Deutsch)
 - **Migrationen** laufen beim Start. Sind Migrationen offen und enthält die Datenbank Tabellen, wird vorher `/data/backups/rss-gucker-<zeit>-vor-migration.db` angelegt.
 - **Sicherheits-Header** über `@fastify/helmet` mit strenger CSP (keine Inline-Skripte). Das Thema-Skript vor dem Rendern liegt deshalb als Datei in `apps/web/public/theme-init.js`.
 - **Proxy:** `TRUST_PROXY` nimmt IPs/CIDR des Reverse Proxys; leer = keinen `X-Forwarded-*`-Headern vertrauen.
+- **Ausgehende Abrufe** nur über `HttpClient` (`apps/server/src/net/http-client.ts`). Tests erlauben `127.0.0.1` über eine eigene `AddressPolicy` (`test/helpers.ts`); in der App gibt es dafür bewusst keinen Schalter.
+- **CSRF:** Ändernde `/api`-Anfragen brauchen `X-Requested-With: rss-gucker` (der Web-Client setzt ihn in `apps/web/src/lib/api.ts`).
+- **Drizzle-Falle:** In `sql`-Unterabfragen setzt Drizzle keine Tabellennamen vor Spalten (`${feeds.userId}` → `"user_id"`). Korrelierte Unterabfragen deshalb voll qualifiziert als Text schreiben (`"feeds"."user_id" = "users"."id"`) und mit mehreren Datensätzen testen.
+- **Fehler** an die Oberfläche als `AppError` (deutsche Meldung + Code); Eingaben mit `parse(schema, …)` aus `lib/validate.ts`. Gemeinsame Schemas liegen in `packages/shared/src/api.ts`.
+- **Ereignisse** für die Statistik mit `recordEvent()`; Typen in `eventTypes` (`packages/shared`).
 
 ## Versionen und Releases
 

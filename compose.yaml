@@ -10,6 +10,10 @@ services:
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TRUST_PROXY: ${TRUST_PROXY:-}
+      # Nur für den ersten Start nötig (legt den ersten Admin an).
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      TZ: ${TZ:-Europe/Berlin}
     volumes:
       - rss-gucker-data:/data
     read_only: true

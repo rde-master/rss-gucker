@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://rdf.example.net/">
+    <title>RDF-Seite</title>
+    <link>https://rdf.example.net/</link>
+    <description>RSS 1.0</description>
+  </channel>
+  <item rdf:about="https://rdf.example.net/a">
+    <title>RDF-Eintrag</title>
+    <link>https://rdf.example.net/a</link>
+    <description>Beschreibung</description>
+    <dc:date>2026-11-28T10:00:00Z</dc:date>
+    <dc:creator>Rita</dc:creator>
+  </item>
+</rdf:RDF>
