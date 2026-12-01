@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/rde-master/rss-gucker/compare/v0.2.0...v0.3.0) (2026-12-01)
+
+### Features
+
+* **server:** add entry state api for seen, read, unread and mark all read ([483d6e0](https://github.com/rde-master/rss-gucker/commit/483d6e0277b481cbcea61c1ea7fa3ec40ec57503))
+* **shared:** add entry state, view and grouping schemas ([d01c0e7](https://github.com/rde-master/rss-gucker/commit/d01c0e723fd315689105156f6ec37778638939ad))
+* **web:** add overview with list and tiles, seen tracking, popup and shortcuts ([a305bc3](https://github.com/rde-master/rss-gucker/commit/a305bc334490ac89cc31e200d60385d326d6d9cd))
+
+### Bug Fixes
+
+* **server:** return 404 for missing static files instead of the app page ([b02dfc9](https://github.com/rde-master/rss-gucker/commit/b02dfc9fa3f27c484dbc5bdcb38a2b9a390f3c13))
+
 ## [0.2.0](https://github.com/rde-master/rss-gucker/compare/v0.1.0...v0.2.0) (2026-12-01)
 
 ### Features
