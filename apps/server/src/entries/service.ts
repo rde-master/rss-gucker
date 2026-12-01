@@ -296,5 +296,17 @@ export function countUnread(db: Db, userId: number): EntryCounts {
     byCategory[r.categoryId] = r.n;
     unread += r.n;
   }
-  return { unread, byCategory };
+  const later = db
+    .select({
+      total: sql<number>`count(*)`,
+      unread: sql<number>`coalesce(sum(${entries.state} = 'unread'), 0)`,
+    })
+    .from(entries)
+    .where(and(eq(entries.userId, userId), eq(entries.readLater, true)))
+    .get();
+  return {
+    unread,
+    byCategory,
+    readLater: { total: later?.total ?? 0, unread: later?.unread ?? 0 },
+  };
 }

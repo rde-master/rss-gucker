@@ -45,7 +45,11 @@ describe('entry states', () => {
   it('starts with all entries unread and counts them per category', async () => {
     expect(await ids('?state=unread')).toHaveLength(5);
     const counts = (await api('GET', '/api/entries/counts')).json();
-    expect(counts).toEqual({ unread: 5, byCategory: { [catA]: 3, [catB]: 2 } });
+    expect(counts).toEqual({
+      unread: 5,
+      byCategory: { [catA]: 3, [catB]: 2 },
+      readLater: { total: 0, unread: 0 },
+    });
   });
 
   it('marks unread entries as seen in batches, without downgrading read ones', async () => {
@@ -106,6 +110,7 @@ describe('entry states', () => {
     expect((await api('GET', '/api/entries/counts')).json()).toEqual({
       unread: 3,
       byCategory: { [catA]: 3 },
+      readLater: { total: 0, unread: 0 },
     });
 
     // Snapshot vor dem Eintreffen neuer Einträge: die neueren bleiben ungelesen.
@@ -167,11 +172,26 @@ describe('entry states', () => {
     expect(await ids('?readLater=true&sort=later')).toEqual([b]);
     // Zustand bleibt unverändert.
     expect((await api('GET', `/api/entries/${b}`)).json().state).toBe('unread');
+
+    // Zähler: vorgemerkt insgesamt und davon ungelesen; nur eigene Einträge.
+    await api('POST', `/api/entries/${a}/read-later`, { value: true });
+    await api('POST', `/api/entries/${a}/read`);
+    expect((await api('GET', '/api/entries/counts')).json().readLater).toEqual({
+      total: 2,
+      unread: 1,
+    });
+    await t.createUser('zaehler');
+    const other = await t.login('zaehler', 'nutzer-passwort-123');
+    expect((await api('GET', '/api/entries/counts', undefined, other)).json().readLater).toEqual({
+      total: 0,
+      unread: 0,
+    });
+    await api('POST', `/api/entries/${a}/read-later`, { value: false });
     expect(
       eventTypes()
         .filter((e) => e.type === 'entry.read_later')
         .map((e) => e.value),
-    ).toEqual([1, 1, 0]);
+    ).toEqual([1, 1, 0, 1, 0]);
   });
 
   it('validates input', async () => {
