@@ -380,5 +380,8 @@ export const eventTypes = [
   'api.call',
   'mcp.call',
   'ai.saved',
+  'notification.sent',
+  'notification.failed',
+  'widget.call',
 ] as const;
 export type EventType = (typeof eventTypes)[number];

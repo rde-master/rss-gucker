@@ -3,7 +3,8 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
-    "customConditions": ["@rss-gucker/source"]
+    "customConditions": ["@rss-gucker/source"],
+    "types": ["node"]
   },
   "include": ["src"]
 }
