@@ -239,3 +239,40 @@ export const events = sqliteTable(
     index('events_type_time_idx').on(t.type, t.createdAt),
   ],
 );
+
+/** API- und Widget-Token (nur als SHA-256 gespeichert); je Nutzer und Art höchstens eines. */
+export const tokens = sqliteTable(
+  'tokens',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['api', 'widget'] }).notNull(),
+    tokenHash: text('token_hash').notNull(),
+    /** Erste Zeichen zur Wiedererkennung in der Oberfläche (kein Geheimnis). */
+    prefix: text('prefix').notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    uniqueIndex('tokens_user_kind_unique').on(t.userId, t.kind),
+    uniqueIndex('tokens_hash_unique').on(t.tokenHash),
+  ],
+);
+
+/** KI-Ergebnis zu einem Eintrag (über API/MCP abgelegt); eines je Eintrag. */
+export const aiResults = sqliteTable('ai_results', {
+  entryId: integer('entry_id')
+    .primaryKey()
+    .references(() => entries.id, { onDelete: 'cascade' }),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  summary: text('summary').notNull(),
+  tags: text('tags', { mode: 'json' }).$type<string[]>().notNull(),
+  relevance: integer('relevance').notNull(),
+  model: text('model').notNull(),
+  createdAt: createdAt(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+});
