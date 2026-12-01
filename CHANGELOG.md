@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.0.0](https://github.com/rde-master/rss-gucker/compare/v0.7.0...v1.0.0) (2026-12-01)
+
+### ⚠ BREAKING CHANGES
+
+* RSS Gucker is now stable. From this version on, Semantic
+  Versioning applies without the pre-1.0 rule: breaking changes raise the
+  major version.
+
+### Features
+
+* release version 1.0 ([358cf7b](https://github.com/rde-master/rss-gucker/commit/358cf7bb82d39d56c0fc3f70bdd5f04f28733134))
+* **server:** add online backup and emergency password reset commands ([c3da5ee](https://github.com/rde-master/rss-gucker/commit/c3da5ee8d64f728b3cbaac61e372d73c9c3f7e19))
+
+### Bug Fixes
+
+* **web:** meet wcag aa contrast and naming, handle errors, expired sessions and offline ([64b717d](https://github.com/rde-master/rss-gucker/commit/64b717dcb8f966c0531ab6e575a3e850a4b04d9c))
+
+### Performance Improvements
+
+* **server:** skip known feed items before sanitizing and index events by feed ([e6c87c6](https://github.com/rde-master/rss-gucker/commit/e6c87c6c0ad6a29a3cd8b02c5cbc779639017018))
+* **web:** load secondary pages on demand and split vendor chunks ([8462d04](https://github.com/rde-master/rss-gucker/commit/8462d0482f787daa5ad11b5206dbf543e4c86a8e))
+
 ## [0.7.0](https://github.com/rde-master/rss-gucker/compare/v0.6.0...v0.7.0) (2026-12-01)
 
 ### Features
