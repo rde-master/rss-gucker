@@ -3,6 +3,7 @@ import type { Db } from '../db/client.js';
 import { entries, feeds, settings } from '../db/schema.js';
 import { recordEvent } from '../events/record.js';
 import { HttpError, type HttpClient, type HttpResult } from '../net/http-client.js';
+import { tombstonedHashes } from '../retention/cleanup.js';
 import { dedupHash } from './dedup.js';
 import { FeedParseError, parseFeedBody, type ParsedFeed } from './parse.js';
 import { computeNextFetch, parseRetryAfter } from './schedule.js';
@@ -66,15 +67,23 @@ export function storeEntries(
   parsed: ParsedFeed,
   now: Date,
 ): number {
+  const hashed = parsed.items.map((item) => ({ item, hash: dedupHash(item) }));
+  // Gelöschte Einträge (Kennzeichen) nicht erneut übernehmen.
+  const deleted = tombstonedHashes(
+    db,
+    feed.id,
+    hashed.map((h) => h.hash),
+  );
   return db.transaction((tx) => {
     let inserted = 0;
-    for (const item of parsed.items) {
+    for (const { item, hash } of hashed) {
+      if (deleted.has(hash)) continue;
       const res = tx
         .insert(entries)
         .values({
           userId: feed.userId,
           feedId: feed.id,
-          dedupHash: dedupHash(item),
+          dedupHash: hash,
           guid: item.guid ?? null,
           link: item.link ?? null,
           title: item.title,
