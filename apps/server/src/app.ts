@@ -27,6 +27,8 @@ import { PushoverClient } from './notify/pushover.js';
 import { notifyRoutes } from './notify/routes.js';
 import { widgetPublicRoutes, widgetRoutes } from './widgets/routes.js';
 import { runCleanup } from './retention/cleanup.js';
+import { runRollup } from './stats/rollup.js';
+import { statsRoutes } from './stats/routes.js';
 import { healthRoutes } from './routes/health.js';
 import { mcpRoutes } from './mcp/routes.js';
 import { searchRoutes } from './search/routes.js';
@@ -120,6 +122,8 @@ export async function buildApp({
     app.log,
     config.fetch.concurrency,
     async () => {
+      const days = runRollup(database.sqlite);
+      if (days > 0) app.log.info({ days }, 'Statistik verdichtet');
       const result = await runCleanup(ctx.db, ctx.images);
       if (result.entriesDeleted || result.imagesDeleted || result.orphanFilesDeleted) {
         app.log.info(result, 'Bereinigung ausgeführt');
@@ -178,6 +182,7 @@ export async function buildApp({
   await app.register(notifyRoutes, { prefix: '/api/notifications', ctx });
   await app.register(widgetRoutes, { prefix: '/api/widgets', ctx });
   await app.register(widgetPublicRoutes, { prefix: '/api/widget', ctx });
+  await app.register(statsRoutes, { prefix: '/api/stats', ctx });
 
   const webDist = config.webDistDir ? resolve(config.webDistDir) : DEFAULT_WEB_DIST;
   const hasWeb = existsSync(join(webDist, 'index.html'));

@@ -329,3 +329,24 @@ export const notifications = sqliteTable(
   },
   (t) => [index('notifications_user_time_idx').on(t.userId, t.sentAt)],
 );
+
+/**
+ * Verdichtete Tageswerte für die Statistik. Überdauern das Löschen von Einträgen.
+ * userId 0 = systemweit (z. B. Fehlversuche mit unbekanntem Namen), feedId 0 = ohne Feed,
+ * dim = zusätzliche Aufteilung (z. B. Stunde, Ansicht, Auslöser).
+ */
+export const statsDaily = sqliteTable(
+  'stats_daily',
+  {
+    day: text('day').notNull(),
+    userId: integer('user_id').notNull(),
+    metric: text('metric').notNull(),
+    feedId: integer('feed_id').notNull().default(0),
+    dim: text('dim').notNull().default(''),
+    value: real('value').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.day, t.metric, t.feedId, t.dim] }),
+    index('stats_daily_day_idx').on(t.day),
+  ],
+);

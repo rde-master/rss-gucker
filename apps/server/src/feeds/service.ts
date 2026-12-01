@@ -14,6 +14,7 @@ import {
   type FetchOutcome,
   type NewEntriesHook,
 } from './fetcher.js';
+import { recordOutcomes } from '../stats/rollup.js';
 import { computeNextFetch } from './schedule.js';
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
@@ -32,6 +33,11 @@ export class FeedService {
         feed: feeds,
         defaultInterval: settings.fetchIntervalMinutes,
         entryCount: sql<number>`(select count(*) from "entries" where "entries"."feed_id" = "feeds"."id")`,
+        runs7d: sql<number>`(select count(*) from "events" where "events"."feed_id" = "feeds"."id" and "events"."type" = 'feed.fetch' and "events"."created_at" > (unixepoch() - 7 * 86400) * 1000)`,
+        errors7d: sql<number>`(select count(*) from "events" where "events"."feed_id" = "feeds"."id" and "events"."type" = 'feed.fetch' and json_extract("events"."meta", '$.ok') = 0 and "events"."created_at" > (unixepoch() - 7 * 86400) * 1000)`,
+        lastNewEntry: sql<
+          number | null
+        >`(select max("fetched_at") from "entries" where "entries"."feed_id" = "feeds"."id")`,
       })
       .from(feeds)
       .innerJoin(settings, eq(settings.userId, feeds.userId))
@@ -43,6 +49,9 @@ export class FeedService {
     feed: typeof feeds.$inferSelect;
     defaultInterval: number;
     entryCount: number;
+    runs7d: number;
+    errors7d: number;
+    lastNewEntry: number | null;
   }): Feed {
     const f = row.feed;
     return {
@@ -65,6 +74,11 @@ export class FeedService {
       lastError: f.lastError,
       entryCount: row.entryCount,
       iconUrl: f.iconImageId ? `/api/images/${f.iconImageId}` : null,
+      health: {
+        runs7d: row.runs7d,
+        errors7d: row.errors7d,
+        lastNewEntryAt: row.lastNewEntry ? new Date(row.lastNewEntry).toISOString() : null,
+      },
       createdAt: f.createdAt.toISOString(),
     };
   }
@@ -194,6 +208,9 @@ export class FeedService {
   }
 
   remove(userId: number, id: number): void {
+    this.get(userId, id);
+    // Ausgang der Einträge für die Statistik festhalten, bevor sie mit dem Feed verschwinden.
+    recordOutcomes(this.db.$client, 'feed_id = ? AND user_id = ?', [id, userId]);
     const res = this.db
       .delete(feeds)
       .where(and(eq(feeds.id, id), eq(feeds.userId, userId)))
