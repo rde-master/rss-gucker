@@ -14,6 +14,17 @@ describe('loadConfig', () => {
     expect(config.trustProxy).toEqual(['10.0.0.5', '172.16.0.0/12']);
   });
 
+  it('uses admin as default username for the first admin', () => {
+    expect(loadConfig({ ADMIN_PASSWORD: 'geheim-geheim-1' }).admin).toEqual({
+      username: 'admin',
+      password: 'geheim-geheim-1',
+    });
+    expect(loadConfig({ ADMIN_USERNAME: 'chefin', ADMIN_PASSWORD: 'x' }).admin?.username).toBe(
+      'chefin',
+    );
+    expect(loadConfig({ ADMIN_USERNAME: 'chefin' }).admin).toBeUndefined();
+  });
+
   it('rejects invalid values', () => {
     expect(() => loadConfig({ PORT: 'abc' })).toThrow(/Ungültige Konfiguration/);
     expect(() => loadConfig({ LOG_LEVEL: 'loud' })).toThrow(/LOG_LEVEL/);

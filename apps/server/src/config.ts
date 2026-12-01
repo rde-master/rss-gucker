@@ -67,10 +67,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       .filter(Boolean),
     version: e.APP_VERSION,
     webDistDir: e.WEB_DIST_DIR,
-    admin:
-      e.ADMIN_USERNAME && e.ADMIN_PASSWORD
-        ? { username: e.ADMIN_USERNAME, password: e.ADMIN_PASSWORD }
-        : undefined,
+    admin: e.ADMIN_PASSWORD
+      ? { username: e.ADMIN_USERNAME?.trim() || 'admin', password: e.ADMIN_PASSWORD }
+      : undefined,
     sessionDays: e.SESSION_DAYS,
     cookieSecure: e.COOKIE_SECURE,
     login: {
