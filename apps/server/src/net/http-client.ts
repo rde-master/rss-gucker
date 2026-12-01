@@ -152,6 +152,40 @@ export class HttpClient {
     } as ConstructorParameters<typeof Agent>[0]);
   }
 
+  /**
+   * POST mit Formular- oder JSON-Inhalt (z. B. Pushover). Gleiche Adressprüfung,
+   * Zeit- und Größenbegrenzung wie GET; Weiterleitungen werden nicht verfolgt.
+   */
+  async post(
+    rawUrl: string,
+    body: URLSearchParams | Record<string, unknown>,
+    opts: GetOptions = {},
+  ): Promise<HttpResult> {
+    const maxBytes = opts.maxBytes ?? this.options.maxBytes;
+    const signal = AbortSignal.timeout(opts.timeoutMs ?? this.options.timeoutMs);
+    const url = checkUrl(rawUrl, this.policy);
+    const isForm = body instanceof URLSearchParams;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        redirect: 'manual',
+        dispatcher: this.agent,
+        signal,
+        headers: {
+          'user-agent': this.options.userAgent,
+          accept: 'application/json',
+          'content-type': isForm ? 'application/x-www-form-urlencoded' : 'application/json',
+          ...opts.headers,
+        },
+        body: isForm ? body.toString() : JSON.stringify(body),
+      });
+      const data = await readLimited(res, maxBytes);
+      return { status: res.status, url: url.toString(), headers: res.headers, body: data };
+    } catch (error) {
+      throw this.translate(error, signal);
+    }
+  }
+
   async get(rawUrl: string, opts: GetOptions = {}): Promise<HttpResult> {
     const maxBytes = opts.maxBytes ?? this.options.maxBytes;
     const timeoutMs = opts.timeoutMs ?? this.options.timeoutMs;
