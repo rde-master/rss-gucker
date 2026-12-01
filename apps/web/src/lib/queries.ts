@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import type {
   Category,
   CategoryInput,
@@ -10,6 +11,12 @@ import type {
   Feed,
   FeedCandidate,
   Me,
+  NotificationLogEntry,
+  NotificationSettings,
+  UpdateNotificationSettings,
+  Widget,
+  WidgetCount,
+  WidgetInput,
   TokenKind,
   TokenOverview,
   UpdateFeedRequest,
@@ -28,6 +35,9 @@ export const keys = {
   counts: ['entry-counts'] as const,
   users: ['users'] as const,
   tokens: ['tokens'] as const,
+  notifySettings: ['notify-settings'] as const,
+  notifyLog: ['notify-log'] as const,
+  widgets: ['widgets'] as const,
 };
 
 export function useMe() {
@@ -216,6 +226,95 @@ export function useTokenMutations() {
     }),
     revoke: useMutation({
       mutationFn: (kind: TokenKind) => api<void>('DELETE', `/tokens/${kind}`),
+      onSuccess: invalidate,
+    }),
+  };
+}
+
+// ---- Benachrichtigungen ------------------------------------------------------------
+
+export function useNotificationSettings() {
+  return useQuery({
+    queryKey: keys.notifySettings,
+    queryFn: () => api<NotificationSettings>('GET', '/notifications/settings'),
+  });
+}
+
+export function useNotificationLog() {
+  return useQuery({
+    queryKey: keys.notifyLog,
+    queryFn: () => api<NotificationLogEntry[]>('GET', '/notifications/log'),
+  });
+}
+
+export function useNotificationMutations() {
+  const qc = useQueryClient();
+  // Nur die Antwort der jüngsten Änderung übernehmen (ältere könnten neuere überschreiben).
+  const latest = useRef(0);
+  return {
+    update: useMutation({
+      mutationFn: (patch: UpdateNotificationSettings) =>
+        api<NotificationSettings>('PATCH', '/notifications/settings', patch),
+      // Schalter und Regler sofort übernehmen, bei Fehler zurücksetzen.
+      onMutate: (patch) => {
+        const seq = ++latest.current;
+        const previous = qc.getQueryData<NotificationSettings>(keys.notifySettings);
+        if (previous) {
+          const { aiEnabled, aiThreshold, keywords } = patch;
+          qc.setQueryData<NotificationSettings>(keys.notifySettings, {
+            ...previous,
+            ...(aiEnabled !== undefined ? { aiEnabled } : {}),
+            ...(aiThreshold !== undefined ? { aiThreshold } : {}),
+            ...(keywords !== undefined ? { keywords } : {}),
+          });
+        }
+        return { previous, seq };
+      },
+      onError: (_error, _patch, context) => {
+        if (context?.previous && context.seq === latest.current) {
+          qc.setQueryData(keys.notifySettings, context.previous);
+        }
+      },
+      onSuccess: (data, _patch, context) => {
+        if (context?.seq === latest.current) qc.setQueryData(keys.notifySettings, data);
+      },
+    }),
+    test: useMutation({
+      mutationFn: () => api<{ ok: boolean; error: string | null }>('POST', '/notifications/test'),
+      onSettled: () => qc.invalidateQueries({ queryKey: keys.notifyLog }),
+    }),
+  };
+}
+
+// ---- Widgets ------------------------------------------------------------------------
+
+export function useWidgets() {
+  return useQuery({ queryKey: keys.widgets, queryFn: () => api<Widget[]>('GET', '/widgets') });
+}
+
+export function useWidgetCount(id: number | null) {
+  return useQuery({
+    queryKey: [...keys.widgets, id, 'count'],
+    queryFn: () => api<WidgetCount>('GET', `/widgets/${id}/count`),
+    enabled: id !== null,
+  });
+}
+
+export function useWidgetMutations() {
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: keys.widgets });
+  return {
+    create: useMutation({
+      mutationFn: (input: WidgetInput) => api<Widget>('POST', '/widgets', input),
+      onSuccess: invalidate,
+    }),
+    update: useMutation({
+      mutationFn: ({ id, ...input }: WidgetInput & { id: number }) =>
+        api<Widget>('PUT', `/widgets/${id}`, input),
+      onSuccess: invalidate,
+    }),
+    remove: useMutation({
+      mutationFn: (id: number) => api<void>('DELETE', `/widgets/${id}`),
       onSuccess: invalidate,
     }),
   };

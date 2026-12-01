@@ -93,6 +93,7 @@ export const v1Routes: FastifyPluginAsync<{ ctx: AppContext }> = async (app, { c
         entryId: id,
         meta: { via: 'api', model: result.model },
       });
+      ctx.notifier.collectAi(userId, id, result.relevance);
       return result;
     });
 

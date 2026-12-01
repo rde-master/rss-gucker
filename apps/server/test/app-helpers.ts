@@ -23,6 +23,7 @@ export interface TestApp {
 export async function createTestApp(
   env: Record<string, string> = {},
   http: HttpClient = testHttpClient(),
+  options: { pushoverBaseUrl?: string } = {},
 ): Promise<TestApp> {
   const temp = makeTempDir();
   const config = loadConfig({
@@ -35,7 +36,7 @@ export async function createTestApp(
   const database = openDatabase(temp.dir);
   await runMigrations(database, temp.dir);
   await ensureInitialAdmin(database.db, ADMIN);
-  const app = await buildApp({ config, database, http });
+  const app = await buildApp({ config, database, http, ...options });
 
   const request: TestApp['request'] = ({ cookie, headers, ...opts }) =>
     app.inject({

@@ -1,7 +1,7 @@
 import type { EntryDetail, EntryState } from '@rss-gucker/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../../lib/api';
 import {
   fetchEntry,
@@ -136,16 +136,47 @@ export function EntryPopup({
     void recordExternalOpen(entry.id);
   };
 
+  // Richtung des letzten Wechsels für die Einblendung (Wischen bzw. Pfeiltasten).
+  const [direction, setDirection] = useState<-1 | 0 | 1>(0);
+  const goPrev = () => {
+    if (!hasPrev) return;
+    setDirection(-1);
+    onPrev();
+  };
+  const goNext = () => {
+    if (!hasNext) return;
+    setDirection(1);
+    onNext();
+  };
+
+  // Wischen nach links/rechts blättert (Touch, v. a. in der PWA).
+  const touch = useRef<{ x: number; y: number; t: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touch.current = t ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touch.current;
+    const t = e.changedTouches[0];
+    touch.current = null;
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - start.t > 800) return;
+    if (dx < 0) goNext();
+    else goPrev();
+  };
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const target = e.target as HTMLElement;
     if (target.closest('input, textarea, select')) return;
     if (e.key === 'ArrowLeft' && hasPrev) {
       e.preventDefault();
-      onPrev();
+      goPrev();
     } else if (e.key === 'ArrowRight' && hasNext) {
       e.preventDefault();
-      onNext();
+      goNext();
     } else if (e.key === 'v') {
       e.preventDefault();
       openExternal();
@@ -170,15 +201,19 @@ export function EntryPopup({
       onClick={(e) => {
         if (e.target === ref.current) onClose(); // Klick auf den Hintergrund
       }}
-      className="m-auto max-h-[min(92dvh,56rem)] w-[calc(100%-1.5rem)] max-w-3xl overflow-visible bg-transparent p-0 text-stone-900 backdrop:bg-stone-950/60 backdrop:backdrop-blur-sm dark:text-stone-100"
+      className="m-0 h-dvh max-h-dvh w-full max-w-none overflow-visible bg-transparent p-0 sm:m-auto sm:h-auto sm:max-h-[min(92dvh,56rem)] sm:w-[calc(100%-1.5rem)] sm:max-w-3xl text-stone-900 backdrop:bg-stone-950/60 backdrop:backdrop-blur-sm dark:text-stone-100"
     >
       {open && (
         <motion.div
           key={entryId}
-          initial={{ opacity: 0, scale: 0.97, y: 8 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
+          initial={
+            direction ? { opacity: 0, x: direction * 48 } : { opacity: 0, scale: 0.97, y: 8 }
+          }
+          animate={{ opacity: 1, scale: 1, y: 0, x: 0 }}
           transition={{ duration: 0.18, ease: 'easeOut' }}
-          className="relative flex max-h-[min(92dvh,56rem)] flex-col overflow-hidden rounded-2xl border bg-white shadow-2xl dark:bg-stone-900"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          className="relative flex h-full flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl sm:h-auto sm:max-h-[min(92dvh,56rem)] sm:rounded-2xl sm:border sm:pt-0 sm:pb-0 dark:bg-stone-900"
           style={{ borderColor: entry?.categoryColor ?? 'transparent', borderWidth: 2 }}
         >
           <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto">
@@ -294,7 +329,7 @@ export function EntryPopup({
             <Button
               size="sm"
               variant="ghost"
-              onClick={onPrev}
+              onClick={goPrev}
               disabled={!hasPrev}
               aria-label="Vorheriger Eintrag"
               title="Vorheriger Eintrag (←)"
@@ -304,7 +339,7 @@ export function EntryPopup({
             <Button
               size="sm"
               variant="ghost"
-              onClick={onNext}
+              onClick={goNext}
               disabled={!hasNext}
               aria-label="Nächster Eintrag"
               title="Nächster Eintrag (→)"
@@ -321,7 +356,9 @@ export function EntryPopup({
                   title="Später lesen (s)"
                 >
                   <BookmarkIcon className="size-4" filled={entry.readLater} />
-                  {entry.readLater ? 'Vorgemerkt' : 'Später lesen'}
+                  <span className="sr-only sm:not-sr-only">
+                    {entry.readLater ? 'Vorgemerkt' : 'Später lesen'}
+                  </span>
                 </Button>
               )}
               {entry?.state !== 'unread' && (
@@ -330,8 +367,10 @@ export function EntryPopup({
                   onClick={() => entry && unread.mutate(entry.id)}
                   busy={unread.isPending}
                   title="Als ungelesen markieren (u)"
+                  aria-label="Als ungelesen markieren"
                 >
-                  Als ungelesen markieren
+                  <span className="sm:hidden">Ungelesen</span>
+                  <span className="hidden sm:inline">Als ungelesen markieren</span>
                 </Button>
               )}
               {entry?.state === 'unread' && (

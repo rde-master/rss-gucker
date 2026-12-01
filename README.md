@@ -2,7 +2,7 @@
 
 Selbst gehosteter RSS-Reader als Web-App. Ruft Feeds regelmäßig ab, zeigt ungelesene Einträge als Liste oder Kacheln, markiert Einträge beim Durchscrollen automatisch und stellt die Inhalte über eine API und einen MCP-Server für KI-Werkzeuge bereit.
 
-> **Stand:** Phase 5 von 8 – REST-API, MCP-Server und KI-Ergebnisse. Die Funktionen entstehen schrittweise nach [`PLAN.md`](PLAN.md).
+> **Stand:** Phase 6 von 8 – Pushover, Scriptable-Widgets und PWA. Die Funktionen entstehen schrittweise nach [`PLAN.md`](PLAN.md).
 
 ## Schnellstart mit Docker
 

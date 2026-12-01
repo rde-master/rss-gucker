@@ -12,6 +12,7 @@ import {
   loadFeed,
   storeEntries,
   type FetchOutcome,
+  type NewEntriesHook,
 } from './fetcher.js';
 import { computeNextFetch } from './schedule.js';
 
@@ -21,6 +22,8 @@ export class FeedService {
   constructor(
     private readonly db: Db,
     private readonly http: HttpClient,
+    private readonly onNewEntries?: NewEntriesHook,
+    private readonly afterRefresh?: () => Promise<void>,
   ) {}
 
   private select(userId: number) {
@@ -142,7 +145,8 @@ export class FeedService {
       })
       .returning({ id: feeds.id })
       .get();
-    const newEntries = storeEntries(this.db, { id: created.id, userId }, parsed, now);
+    // Erstimport: keine Benachrichtigungen (sonst käme der ganze Feed auf einmal).
+    const newEntries = storeEntries(this.db, { id: created.id, userId }, parsed, now).length;
     recordEvent(this.db, { userId, type: 'feed.created', feedId: created.id });
     recordEvent(this.db, {
       userId,
@@ -200,7 +204,8 @@ export class FeedService {
 
   async refresh(userId: number, id: number): Promise<{ feed: Feed; outcome: FetchOutcome }> {
     this.get(userId, id);
-    const outcome = await fetchFeed(this.db, this.http, id);
+    const outcome = await fetchFeed(this.db, this.http, id, this.onNewEntries);
+    await this.afterRefresh?.();
     return { feed: this.get(userId, id), outcome };
   }
 }

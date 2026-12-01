@@ -4,7 +4,7 @@ import { deleteExpiredSessions } from '../auth/sessions.js';
 import type { Db } from '../db/client.js';
 import { feeds, users } from '../db/schema.js';
 import type { HttpClient } from '../net/http-client.js';
-import { fetchFeed } from './fetcher.js';
+import { fetchFeed, type NewEntriesHook } from './fetcher.js';
 
 const TICK_MS = 30_000;
 const CLEANUP_MS = 60 * 60_000;
@@ -28,6 +28,7 @@ export class Scheduler {
     private readonly concurrency: number,
     /** Stündliche Wartung (Bereinigungslauf). */
     private readonly maintenance?: () => Promise<void>,
+    private readonly hooks: { onNewEntries?: NewEntriesHook; afterTick?: () => Promise<void> } = {},
   ) {}
 
   start(): void {
@@ -90,7 +91,7 @@ export class Scheduler {
       for (let id = queue.shift(); id !== undefined && !this.stopped; id = queue.shift()) {
         this.running.add(id);
         try {
-          const outcome = await fetchFeed(this.db, this.http, id);
+          const outcome = await fetchFeed(this.db, this.http, id, this.hooks.onNewEntries);
           if (!outcome.ok)
             this.log.info({ feedId: id, error: outcome.error }, 'Feed-Abruf fehlgeschlagen');
         } catch (error) {
@@ -102,6 +103,14 @@ export class Scheduler {
       }
     };
     await Promise.all(Array.from({ length: Math.min(this.concurrency, queue.length) }, worker));
+    // Treffer dieses Abruflaufs gebündelt melden.
+    if (done > 0) {
+      try {
+        await this.hooks.afterTick?.();
+      } catch (error) {
+        this.log.error({ err: error }, 'Benachrichtigungen fehlgeschlagen');
+      }
+    }
     return done;
   }
 }

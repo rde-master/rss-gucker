@@ -173,6 +173,7 @@ export function createMcpServer(ctx: AppContext, userId: number): McpServer {
           entryId,
           meta: { via: 'mcp', model: saved.model },
         });
+        ctx.notifier.collectAi(userId, entryId, saved.relevance);
         return saved;
       }),
   );

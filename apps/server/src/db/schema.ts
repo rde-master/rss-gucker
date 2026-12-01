@@ -73,6 +73,13 @@ export const settings = sqliteTable('settings', {
   theme: text('theme', { enum: ['light', 'dark', 'auto'] })
     .notNull()
     .default('auto'),
+  /** Pushover: Nutzerschlüssel und App-Token (zum Senden nötig, daher nicht gehasht). */
+  pushoverUserKey: text('pushover_user_key'),
+  pushoverAppToken: text('pushover_app_token'),
+  /** Stichwörter (eines je Zeile), gelten für alle Feeds des Nutzers. */
+  notifyKeywords: text('notify_keywords').notNull().default(''),
+  notifyAiEnabled: integer('notify_ai_enabled', { mode: 'boolean' }).notNull().default(false),
+  notifyAiThreshold: integer('notify_ai_threshold').notNull().default(80),
 });
 
 export const categories = sqliteTable(
@@ -172,6 +179,8 @@ export const entries = sqliteTable(
       .default('unread'),
     readLater: integer('read_later', { mode: 'boolean' }).notNull().default(false),
     readLaterAt: integer('read_later_at', { mode: 'timestamp_ms' }),
+    /** Zeitpunkt der Benachrichtigung (höchstens eine je Eintrag). */
+    notifiedAt: integer('notified_at', { mode: 'timestamp_ms' }),
     seenAt: integer('seen_at', { mode: 'timestamp_ms' }),
     readAt: integer('read_at', { mode: 'timestamp_ms' }),
   },
@@ -276,3 +285,47 @@ export const aiResults = sqliteTable('ai_results', {
   createdAt: createdAt(),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
 });
+
+/** Gespeicherte Widget-Konfigurationen für Scriptable. */
+export const widgets = sqliteTable(
+  'widgets',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    filterType: text('filter_type', { enum: ['all', 'category', 'feed'] })
+      .notNull()
+      .default('all'),
+    filterId: integer('filter_id'),
+    label: text('label').notNull(),
+    size: text('size', { enum: ['small', 'medium', 'large'] })
+      .notNull()
+      .default('small'),
+    backgroundColor: text('background_color').notNull(),
+    textColor: text('text_color').notNull(),
+    accentColor: text('accent_color').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('widgets_user_idx').on(t.userId)],
+);
+
+/** Gesendete Benachrichtigungen (Verlauf und Statistik). */
+export const notifications = sqliteTable(
+  'notifications',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sentAt: integer('sent_at', { mode: 'timestamp_ms' }).notNull(),
+    entryCount: integer('entry_count').notNull(),
+    /** Anzahl Treffer je Auslöser: feed, keyword, ai, test. */
+    reasons: text('reasons', { mode: 'json' }).$type<Record<string, number>>().notNull(),
+    title: text('title').notNull(),
+    ok: integer('ok', { mode: 'boolean' }).notNull(),
+    error: text('error'),
+  },
+  (t) => [index('notifications_user_time_idx').on(t.userId, t.sentAt)],
+);

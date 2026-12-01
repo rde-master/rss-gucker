@@ -127,3 +127,29 @@ describe('HttpClient', () => {
     await expectCode(testHttpClient().get(`${server.url}/loop`), 'too_many_redirects');
   });
 });
+
+describe('HttpClient.post', () => {
+  it('posts form data and enforces the address policy', async () => {
+    const server = await startTestServer();
+    server.route('/echo', (req, res) => {
+      let body = '';
+      req.on('data', (c) => (body += c));
+      req.on('end', () => res.end(JSON.stringify({ type: req.headers['content-type'], body })));
+    });
+    try {
+      const res = await testHttpClient().post(
+        `${server.url}/echo`,
+        new URLSearchParams({ a: '1', b: 'ä' }),
+      );
+      expect(JSON.parse(new TextDecoder().decode(res.body))).toEqual({
+        type: 'application/x-www-form-urlencoded',
+        body: 'a=1&b=%C3%A4',
+      });
+      await expect(
+        testHttpClient(publicOnlyPolicy).post(`${server.url}/echo`, { x: 1 }),
+      ).rejects.toMatchObject({ code: 'blocked' });
+    } finally {
+      await server.close();
+    }
+  });
+});

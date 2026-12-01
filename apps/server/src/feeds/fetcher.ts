@@ -66,7 +66,7 @@ export function storeEntries(
   feed: { id: number; userId: number },
   parsed: ParsedFeed,
   now: Date,
-): number {
+): number[] {
   const hashed = parsed.items.map((item) => ({ item, hash: dedupHash(item) }));
   // Gelöschte Einträge (Kennzeichen) nicht erneut übernehmen.
   const deleted = tombstonedHashes(
@@ -75,7 +75,7 @@ export function storeEntries(
     hashed.map((h) => h.hash),
   );
   return db.transaction((tx) => {
-    let inserted = 0;
+    const inserted: number[] = [];
     for (const { item, hash } of hashed) {
       if (deleted.has(hash)) continue;
       const res = tx
@@ -95,15 +95,24 @@ export function storeEntries(
           imageUrl: item.imageUrl ?? null,
         })
         .onConflictDoNothing()
-        .run();
-      inserted += res.changes;
+        .returning({ id: entries.id })
+        .get();
+      if (res) inserted.push(res.id);
     }
     return inserted;
   });
 }
 
+/** Wird mit den IDs neu gespeicherter Einträge aufgerufen (z. B. für Benachrichtigungen). */
+export type NewEntriesHook = (userId: number, feedId: number, entryIds: number[]) => void;
+
 /** Ruft einen Feed ab, speichert neue Einträge und aktualisiert Status und nächsten Termin. */
-export async function fetchFeed(db: Db, http: HttpClient, feedId: number): Promise<FetchOutcome> {
+export async function fetchFeed(
+  db: Db,
+  http: HttpClient,
+  feedId: number,
+  onNewEntries?: NewEntriesHook,
+): Promise<FetchOutcome> {
   const feed = db
     .select({
       id: feeds.id,
@@ -131,7 +140,9 @@ export async function fetchFeed(db: Db, http: HttpClient, feedId: number): Promi
   try {
     const { result, parsed } = await loadFeed(http, feed.url, conditional);
     const now = new Date();
-    const newEntries = parsed ? storeEntries(db, feed, parsed, now) : 0;
+    const newIds = parsed ? storeEntries(db, feed, parsed, now) : [];
+    const newEntries = newIds.length;
+    if (newIds.length > 0) onNewEntries?.(feed.userId, feed.id, newIds);
     db.update(feeds)
       .set({
         ...(parsed

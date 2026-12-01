@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { fetchHealth } from '../lib/api';
 import { navItems } from '../lib/navigation';
 import { useEntryCounts, useLogout, useMe } from '../lib/queries';
 import { Logo } from './Logo';
+import { BookmarkNavIcon, CheckIcon, EyeIcon, InboxIcon, MenuIcon, SearchIcon } from './NavIcons';
 import { ThemeToggle } from './ThemeToggle';
 
 function UserMenu() {
@@ -13,7 +15,7 @@ function UserMenu() {
   if (!me.data) return null;
   return (
     <div className="flex items-center gap-3 text-sm">
-      <span className="hidden text-stone-600 sm:inline dark:text-stone-400">
+      <span className="text-stone-600 dark:text-stone-400">
         {me.data.username}
         {me.data.role === 'admin' && <span className="ml-1 text-xs text-stone-400">(Admin)</span>}
       </span>
@@ -30,6 +32,20 @@ function UserMenu() {
   );
 }
 
+function UnreadBadge({ className = '' }: { className?: string }) {
+  const counts = useEntryCounts();
+  const n = counts.data?.unread;
+  if (!n) return null;
+  return (
+    <span
+      className={`rounded-full bg-brand-600 px-1.5 text-[11px] leading-4 font-semibold text-white tabular-nums ${className}`}
+      aria-label={`${n} ungelesen`}
+    >
+      {n > 999 ? '999+' : n}
+    </span>
+  );
+}
+
 function navClass({ isActive }: { isActive: boolean }): string {
   const base =
     'block whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-500';
@@ -38,44 +54,75 @@ function navClass({ isActive }: { isActive: boolean }): string {
     : `${base} text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100`;
 }
 
+const tabs: { path: string; label: string; icon: (props: { className?: string }) => ReactNode }[] =
+  [
+    { path: '/', label: 'Übersicht', icon: InboxIcon },
+    { path: '/gesehen', label: 'Gesehen', icon: EyeIcon },
+    { path: '/gelesen', label: 'Gelesen', icon: CheckIcon },
+    { path: '/spaeter', label: 'Später lesen', icon: BookmarkNavIcon },
+    { path: '/suche', label: 'Suche', icon: SearchIcon },
+  ];
+
+/** Untere Navigationsleiste für schmale Bildschirme (PWA). */
+function TabBar() {
+  return (
+    <nav
+      aria-label="Hauptnavigation"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-stone-800 dark:bg-stone-900/95"
+    >
+      <ul className="grid grid-cols-5">
+        {tabs.map(({ path, label, icon: Icon }) => (
+          <li key={path}>
+            <NavLink
+              to={path}
+              end={path === '/'}
+              className={({ isActive }) =>
+                `relative flex flex-col items-center gap-0.5 px-1 pt-2 pb-1.5 text-[10.5px] font-medium ${
+                  isActive
+                    ? 'text-brand-600 dark:text-brand-500'
+                    : 'text-stone-500 dark:text-stone-400'
+                }`
+              }
+            >
+              <Icon className="size-6" />
+              <span className="whitespace-nowrap">{label}</span>
+              {path === '/' && <UnreadBadge className="absolute top-1 left-1/2 ml-2" />}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function Layout() {
   const health = useQuery({ queryKey: ['health'], queryFn: fetchHealth });
-  const counts = useEntryCounts();
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="border-b border-stone-200 bg-white md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-r md:border-b-0 dark:border-stone-800 dark:bg-stone-900">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-5 md:py-5">
+      {/* Desktop: Seitenleiste */}
+      <aside className="hidden border-r border-stone-200 bg-white md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col dark:border-stone-800 dark:bg-stone-900">
+        <div className="px-5 py-5">
           <NavLink to="/" className="flex items-center gap-2.5" aria-label="RSS Gucker – Übersicht">
             <Logo className="size-8" />
             <span className="text-lg font-semibold tracking-tight">RSS Gucker</span>
           </NavLink>
-          <div className="flex items-center gap-2 md:hidden">
-            <UserMenu />
-          </div>
         </div>
-        <nav aria-label="Hauptnavigation" className="overflow-x-auto px-2 pb-2 md:flex-1 md:px-3">
-          <ul className="flex gap-1 md:flex-col">
+        <nav aria-label="Hauptnavigation" className="flex-1 px-3">
+          <ul className="flex flex-col gap-1">
             {navItems.map((item) => (
               <li key={item.path}>
                 <NavLink to={item.path} end={item.path === '/'} className={navClass}>
                   <span className="flex items-center justify-between gap-2">
                     {item.label}
-                    {item.path === '/' && !!counts.data?.unread && (
-                      <span
-                        className="rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white tabular-nums"
-                        aria-label={`${counts.data.unread} ungelesen`}
-                      >
-                        {counts.data.unread}
-                      </span>
-                    )}
+                    {item.path === '/' && <UnreadBadge />}
                   </span>
                 </NavLink>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="hidden px-5 py-4 text-xs text-stone-500 md:block dark:text-stone-500">
+        <div className="px-5 py-4 text-xs text-stone-500">
           {health.data
             ? `Version ${health.data.version}`
             : health.isError
@@ -84,15 +131,33 @@ export function Layout() {
         </div>
       </aside>
 
+      {/* Mobil: kompakte Kopfzeile */}
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-stone-200 bg-white/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden dark:border-stone-800 dark:bg-stone-900/95">
+        <NavLink to="/" className="flex items-center gap-2" aria-label="RSS Gucker – Übersicht">
+          <Logo className="size-7" />
+          <span className="font-semibold tracking-tight">RSS Gucker</span>
+        </NavLink>
+        <NavLink
+          to="/mehr"
+          aria-label="Mehr"
+          className={({ isActive }) =>
+            `-mr-2 rounded-lg p-2 ${isActive ? 'text-brand-600' : 'text-stone-600 dark:text-stone-300'}`
+          }
+        >
+          <MenuIcon className="size-6" />
+        </NavLink>
+      </header>
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 hidden items-center justify-end gap-4 border-b border-stone-200 bg-stone-50/80 px-6 py-3 backdrop-blur md:flex dark:border-stone-800 dark:bg-stone-950/80">
+        <header className="sticky top-0 z-10 hidden h-14 items-center justify-end gap-4 border-b border-stone-200 bg-stone-50/80 px-6 backdrop-blur md:flex dark:border-stone-800 dark:bg-stone-950/80">
           <ThemeToggle />
           <UserMenu />
         </header>
-        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main className="flex-1 px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8">
           <Outlet />
         </main>
       </div>
+      <TabBar />
     </div>
   );
 }

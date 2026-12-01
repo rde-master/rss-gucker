@@ -28,6 +28,8 @@ const envSchema = z.object({
   FETCH_MAX_MB: z.coerce.number().min(0.1).max(100).default(5),
   FETCH_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
   SCHEDULER_ENABLED: bool.default(true),
+  PUBLIC_URL: z.url({ protocol: /^https?$/ }).optional(),
+  WIDGET_RATE_LIMIT: z.coerce.number().int().min(1).max(100_000).default(60),
   API_RATE_LIMIT: z.coerce.number().int().min(1).max(100_000).default(120),
   MCP_RATE_LIMIT: z.coerce.number().int().min(1).max(100_000).default(120),
 });
@@ -51,6 +53,9 @@ export interface AppConfig {
   /** Anfragen pro Minute und Token. */
   api: { rateLimit: number };
   mcp: { rateLimit: number };
+  widget: { rateLimit: number };
+  /** Öffentliche Adresse der App (Links in Benachrichtigungen); optional. */
+  publicUrl: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -91,5 +96,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     schedulerEnabled: e.SCHEDULER_ENABLED,
     api: { rateLimit: e.API_RATE_LIMIT },
     mcp: { rateLimit: e.MCP_RATE_LIMIT },
+    widget: { rateLimit: e.WIDGET_RATE_LIMIT },
+    publicUrl: e.PUBLIC_URL?.replace(/\/+$/, ''),
   };
 }

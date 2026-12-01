@@ -4,6 +4,8 @@ import { useMe } from '../../lib/queries';
 const tabs = [
   { to: 'feeds', label: 'Feeds' },
   { to: 'kategorien', label: 'Kategorien' },
+  { to: 'benachrichtigungen', label: 'Benachrichtigungen' },
+  { to: 'widgets', label: 'Widgets' },
   { to: 'einstellungen', label: 'Einstellungen' },
   { to: 'konto', label: 'Konto' },
   { to: 'api', label: 'API & MCP' },

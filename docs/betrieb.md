@@ -45,6 +45,15 @@ HTTPS endet am Reverse Proxy. Damit die App die echte Client-Adresse sieht, `TRU
 
 `/api/v1` und `/mcp` laufen im selben Container und brauchen keine eigene Proxy-Regel. Für `/mcp` sollte der Proxy Antworten nicht puffern und längere Laufzeiten zulassen (z. B. nginx `proxy_buffering off; proxy_read_timeout 300s;`). Die Ratenbegrenzung gilt je Token (`API_RATE_LIMIT`, `MCP_RATE_LIMIT`).
 
+## Pushover und Widgets
+
+- **Pushover:** Unter **Verwaltung › Benachrichtigungen** Nutzerschlüssel und App-Token eintragen und mit „Testnachricht senden“ prüfen. Mit `PUBLIC_URL` (z. B. `https://rss.example.com`) verlinken gebündelte Nachrichten auf die App.
+- **Widgets:** Unter **Verwaltung › Widgets** ein Widget-Token erzeugen, ein Widget anlegen und das Skript in die iOS-App Scriptable kopieren. Der Zähler-Endpunkt `/api/widget/{id}` ist je Token begrenzt (`WIDGET_RATE_LIMIT`, Standard 60/min).
+
+## Installation auf dem iPhone
+
+Die App unter ihrer HTTPS-Adresse in Safari öffnen, **Teilen › Zum Home-Bildschirm** wählen. Sie startet dann ohne Browserleiste. Auf Android bietet Chrome „App installieren“ an. Ohne HTTPS (außer `localhost`) funktioniert der Service Worker nicht.
+
 ## Speicherbedarf
 
 Datenbank und Bilder liegen im Volume `/data`. Bilder werden verkleinert (WebP, höchstens 1200 px) und brauchen im Mittel etwa 50–100 kB. Wie lange Einträge und Bilder aufbewahrt werden, stellt jeder Nutzer unter **Verwaltung › Einstellungen** ein (Standard je 30 Tage). Der Bereinigungslauf läuft stündlich.

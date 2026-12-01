@@ -153,7 +153,7 @@ export function EntryCard({
               src={imageSrc}
               alt=""
               loading="lazy"
-              className="hidden size-24 shrink-0 rounded-lg object-cover sm:block"
+              className="size-20 shrink-0 rounded-lg object-cover sm:size-24"
             />
           )}
         </div>

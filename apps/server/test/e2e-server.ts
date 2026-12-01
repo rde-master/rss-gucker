@@ -73,13 +73,38 @@ feeds.route(
 );
 feeds.route('/wenige.xml', send(manyItems('Wenige', 4), 'application/rss+xml'));
 
+// Nachgebauter Pushover-Dienst: empfängt Nachrichten und zeigt sie unter /pushover-log.
+const pushoverLog: Record<string, string>[] = [];
+feeds.route('/1/messages.json', (req, res) => {
+  let body = '';
+  req.on('data', (c) => (body += c));
+  req.on('end', () => {
+    const form = Object.fromEntries(new URLSearchParams(body));
+    pushoverLog.push(form);
+    const ok = form.token !== 'f'.repeat(30); // „ffff…“ simuliert ein ungültiges Token
+    res.writeHead(ok ? 200 : 400, { 'content-type': 'application/json' });
+    res.end(
+      JSON.stringify(ok ? { status: 1 } : { status: 0, errors: ['application token is invalid'] }),
+    );
+  });
+});
+feeds.route('/pushover-log', (_req, res) => {
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(pushoverLog));
+});
+
 const config = loadConfig({ ...process.env, SCHEDULER_ENABLED: 'false', COOKIE_SECURE: 'false' });
 rmSync(config.dataDir, { recursive: true, force: true });
 const database = openDatabase(config.dataDir);
 await runMigrations(database, config.dataDir);
 await ensureInitialAdmin(database.db, config.admin);
 
-const app = await buildApp({ config, database, http: testHttpClient() });
+const app = await buildApp({
+  config,
+  database,
+  http: testHttpClient(),
+  pushoverBaseUrl: `${feedHost}/1`,
+});
 await app.listen({ port: config.port, host: config.host });
 // Volltext und Bilder im Hintergrund verarbeiten (der Feed-Scheduler bleibt aus).
 app.contentWorker.start();
