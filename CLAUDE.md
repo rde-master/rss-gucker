@@ -66,6 +66,9 @@ docs/           Dokumentation (Deutsch)
 - **Volltext/Bilder/Icons** verarbeitet der `ContentWorker` im Hintergrund (startet mit dem Scheduler). Tests rufen `processEntries()`/`processIcons()` direkt auf.
 - **FTS5**: virtuelle Tabelle und Trigger stehen in einer eigenen Migration (`drizzle/0003_entries_fts.sql`, mit `drizzle-kit generate --custom` angelegt); Drizzle kennt sie nicht, Abfragen über `database.sqlite`.
 - **Aufbewahrung**: Löschen immer über `runCleanup()` – sonst fehlen die Kennzeichen in `entry_tombstones` und gelöschte Einträge tauchen wieder auf.
+- **Öffentliche API** (`apps/server/src/v1`): nur Bearer-Token (kein Cookie, daher vom CSRF-Hook ausgenommen). Neue Endpunkte immer mit Zod-Schema in `v1/schemas.ts` anlegen und in `v1/openapi.ts` eintragen; Schreibzugriffe außer KI-Ergebnissen bleiben verboten (Catch-all 405).
+- **MCP** (`apps/server/src/mcp`): zustandslos, ein `McpServer` je Anfrage; Werkzeuge nutzen dieselben Dienste wie die API. Tests mit dem offiziellen SDK-Client (`test/mcp.test.ts`).
+- **Mobile Breite**: Rasterzellen mit breitem Inhalt (z. B. `<pre>`) brauchen `min-w-0`, sonst wird die Seite breiter als der Bildschirm. `e2e/layout.spec.ts` prüft alle Seiten.
 - **Ereignisse** für die Statistik mit `recordEvent()`; Typen in `eventTypes` (`packages/shared`).
 
 ## Versionen und Releases
