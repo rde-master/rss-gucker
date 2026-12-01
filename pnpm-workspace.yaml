@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Pakete, deren Install-Skripte laufen dürfen (native Module, Binärdateien)
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
