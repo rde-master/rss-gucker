@@ -18,7 +18,7 @@ RSS Gucker ist ein selbst gehosteter RSS-Reader als Web-App. Er ruft Feeds regel
 | Repo          | Neues öffentliches GitHub-Repo, MIT-Lizenz                                                                                       |
 | Deployment    | Image aus der GitHub Container Registry (GHCR), Stack-Datei (`compose.yaml`) im Repo, das Docker-Management zieht Updates selbst |
 | Versionierung | SemVer automatisch aus Commit-Nachrichten (Conventional Commits)                                                                 |
-| Freigabe      | Claude Code darf pushen und Pull Requests öffnen; der Merge nach `main` erfolgt nur durch den Besitzer                           |
+| Freigabe      | Claude Code pusht, öffnet Pull Requests und merged sie nach grüner CI selbst nach `main` (Merge-Commit)                          |
 | Sprache       | Oberfläche nur Deutsch                                                                                                           |
 | Geräte        | Desktop-Ansicht hat Vorrang; mobile Ansicht als installierbare PWA                                                               |
 | Entwicklung   | Claude Code auf dem code-server in einem LXC-Container                                                                           |
@@ -218,7 +218,7 @@ Die App steht öffentlich im Internet und in der DMZ, deshalb sind diese Punkte 
 
 ## 7. Repo, Versionierung, Deployment
 
-- **Branches:** `main` ist geschützt. Claude Code arbeitet auf `dev` oder Feature-Branches und öffnet Pull Requests nach `main`. Den Merge macht nur der Besitzer.
+- **Branches:** `main` ist geschützt. Claude Code arbeitet auf `dev` oder Feature-Branches, öffnet Pull Requests nach `main` und merged sie nach grüner CI selbst (Merge-Commit).
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `feat!:` usw.), auf Englisch.
 - **Release:** Nach dem Merge in `main` ermittelt semantic-release die Version, setzt das Tag, schreibt `CHANGELOG.md` und erstellt das GitHub-Release.
 - **Image:** GitHub Actions baut das Image und veröffentlicht es in GHCR mit den Tags `X.Y.Z`, `X.Y`, `X` und `latest`. Vom Branch `dev` entsteht zusätzlich das Tag `dev` zum Testen.
@@ -232,7 +232,7 @@ Diese Regeln übernimmt Claude Code in Phase 1 in die `CLAUDE.md` und ergänzt s
 1. **Nachfragen statt annehmen.** Bei jeder Unklarheit, jedem Widerspruch zum Plan und jeder Entscheidung, die der Plan nicht abdeckt, erst fragen und dann weiterarbeiten.
 2. **Der Plan gilt.** `PLAN.md` ist die Vorgabe. Änderungen am Umfang nur nach Rückfrage; danach wird `PLAN.md` angepasst.
 3. **Phasenweise arbeiten.** Immer nur eine Phase. Am Ende jeder Phase steht ein lauffähiger Stand, die Abnahmekriterien sind erfüllt, und Claude Code meldet sich mit einer kurzen Zusammenfassung und wartet auf die Freigabe für die nächste Phase.
-4. **Nie direkt auf `main`.** Arbeit auf `dev` oder Feature-Branches, Pull Request nach `main`, kein eigener Merge, kein Force-Push auf geteilte Branches.
+4. **Nie direkt auf `main`.** Arbeit auf `dev` oder Feature-Branches, Pull Request nach `main`; nach grüner CI merged Claude Code selbst per Merge-Commit und prüft den Release-Lauf. Kein Force-Push auf geteilte Branches.
 5. **Commits** klein, thematisch sauber und als Conventional Commits, weil daraus die Version entsteht.
 6. **Tests gehören zur Arbeit.** Neue Logik bekommt Tests. Vor jedem Push laufen Lint, Typprüfung und Tests grün. Fehlschlagende Tests werden behoben, nicht abgeschaltet.
 7. **Sprache:** Oberfläche und Dokumentation auf Deutsch; Code, Bezeichner und Commits auf Englisch.
@@ -245,7 +245,7 @@ Diese Regeln übernimmt Claude Code in Phase 1 in die `CLAUDE.md` und ergänzt s
 
 ## 9. Phasen
 
-Jede Phase endet mit einem lauffähigen Stand, einem Pull Request und der Freigabe durch den Besitzer.
+Jede Phase endet mit einem lauffähigen Stand und einem gemergten Pull Request; die nächste Phase beginnt nach Freigabe durch den Besitzer.
 
 ### Phase 1 – Repo und Grundgerüst
 

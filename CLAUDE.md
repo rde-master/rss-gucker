@@ -8,7 +8,7 @@ Selbst gehosteter RSS-Reader (Web-App, API, MCP-Server) in einem Docker-Containe
 1. **Nachfragen statt annehmen.** Bei jeder Unklarheit, jedem Widerspruch zum Plan und jeder Entscheidung, die der Plan nicht abdeckt, erst fragen und dann weiterarbeiten.
 2. **Der Plan gilt.** `PLAN.md` ist die Vorgabe. Änderungen am Umfang nur nach Rückfrage; danach wird `PLAN.md` angepasst.
 3. **Phasenweise arbeiten.** Immer nur eine Phase. Am Ende jeder Phase steht ein lauffähiger Stand, die Abnahmekriterien sind erfüllt, und Claude Code meldet sich mit einer kurzen Zusammenfassung und wartet auf die Freigabe für die nächste Phase.
-4. **Nie direkt auf `main`.** Arbeit auf `dev` oder Feature-Branches, Pull Request nach `main`, kein eigener Merge, kein Force-Push auf geteilte Branches.
+4. **Nie direkt auf `main`.** Arbeit auf `dev` oder Feature-Branches, Pull Request nach `main`; nach grüner CI selbst mergen (`gh pr merge <n> --merge`, kein Squash) und den Release-Lauf prüfen. Kein Force-Push auf geteilte Branches.
 5. **Commits** klein, thematisch sauber und als Conventional Commits, weil daraus die Version entsteht.
 6. **Tests gehören zur Arbeit.** Neue Logik bekommt Tests. Vor jedem Push laufen Lint, Typprüfung und Tests grün (`pnpm check`). Fehlschlagende Tests werden behoben, nicht abgeschaltet.
 7. **Sprache:** Oberfläche und Dokumentation auf Deutsch; Code, Bezeichner und Commits auf Englisch.
@@ -68,5 +68,5 @@ docs/           Dokumentation (Deutsch)
 - Conventional Commits auf Englisch. `feat` → Minor, `fix`/`perf` → Patch.
 - **Bis 1.0.0 (Phase 8):** Das Tag `v0.0.0` markiert den Start, Breaking Changes erhöhen nur die Minor-Version (`releaseRules` in `.releaserc.json`). Für 1.0.0 diese Regel entfernen und mit einem `feat!:`-Commit freigeben.
 - semantic-release läuft nach dem Merge in `main`, schreibt `CHANGELOG.md`, setzt das Tag und erstellt das GitHub-Release. Danach baut `image.yml` das Image (`X.Y.Z`, `X.Y`, `X`, `latest`). Push auf `dev` erzeugt das Tag `dev`.
-- Der Besitzer merged Pull Requests mit **Merge-Commit oder Rebase**, nicht mit Squash, damit die einzelnen Commit-Typen erhalten bleiben (bei Squash muss der PR-Titel ein Conventional Commit sein).
+- Pull Requests werden mit **Merge-Commit** gemergt (nicht Squash), damit semantic-release die einzelnen Commit-Typen auswerten kann.
 - `main` ist per Ruleset „main schützen“ geschützt. Einzige Ausnahme sind Deploy-Keys; der einzige Key („semantic-release“, Secret `RELEASE_DEPLOY_KEY`) dient nur dem Release-Workflow. Keine weiteren Deploy-Keys anlegen.
