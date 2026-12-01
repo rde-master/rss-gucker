@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.0](https://github.com/rde-master/rss-gucker/compare/v1.0.1...v1.1.0) (2026-12-01)
+
+### Features
+
+* **server:** add german release notes and store the seen version per user ([f4c0c5a](https://github.com/rde-master/rss-gucker/commit/f4c0c5af43c8af709ba9cfdb0371757a70e9f993))
+* **web:** add changelog page and what's new dialog after updates ([d146af3](https://github.com/rde-master/rss-gucker/commit/d146af30fca3ad0be42f01657219b3288c9787e1))
+
+### Bug Fixes
+
+* **web:** let the last overview entries scroll out and show a caught-up notice ([c1b262e](https://github.com/rde-master/rss-gucker/commit/c1b262e0ff806263a0378d1dd4085d4e708f3fb2))
+
 ## [1.0.1](https://github.com/rde-master/rss-gucker/compare/v1.0.0...v1.0.1) (2026-12-01)
 
 ### Bug Fixes
