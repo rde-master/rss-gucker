@@ -6,6 +6,7 @@
  */
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import sharp from 'sharp';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { openDatabase } from '../src/db/client.js';
@@ -39,6 +40,37 @@ function manyItems(name: string, count: number): string {
   return `<?xml version="1.0"?><rss version="2.0"><channel><title>${name}</title><link>https://example.com/${name}</link>${items}</channel></rss>`;
 }
 feeds.route('/viele.xml', send(manyItems('Viele', 40), 'application/rss+xml'));
+
+// Artikelseiten mit og:image und Bildern für Volltext und Bildspeicher.
+const feedHost = `http://127.0.0.1:${Number(process.env.E2E_FEED_PORT ?? 3101)}`;
+const picture = await sharp({
+  create: { width: 1600, height: 900, channels: 3, background: '#0ea5e9' },
+})
+  .png()
+  .toBuffer();
+feeds.route('/bild.png', (_req, res) => {
+  res.writeHead(200, { 'content-type': 'image/png' });
+  res.end(picture);
+});
+const absatz = (n: number) =>
+  `<p>Absatz ${n} des vollständigen Artikels mit ausreichend Text, damit Readability ihn als Hauptinhalt erkennt und übernimmt.</p>`;
+const bilderItems = ['Sonnenfinsternis', 'Raumstation', 'Polarlicht'].map((name, i) => {
+  feeds.route(
+    `/artikel/${name}`,
+    send(
+      `<!doctype html><html><head><title>${name}</title><meta property="og:image" content="/bild.png"></head><body><article><h1>${name}</h1>${[1, 2, 3, 4].map(absatz).join('')}<p>Stichwort ${name}stichwort</p></article></body></html>`,
+      'text/html; charset=utf-8',
+    ),
+  );
+  return `<item><guid>bild-${i}</guid><title>${name}</title><link>${feedHost}/artikel/${name}</link><pubDate>${new Date(Date.UTC(2026, 10, 30 - i)).toUTCString()}</pubDate><description>Kurzer Anriss zu ${name}</description></item>`;
+});
+feeds.route(
+  '/bilder.xml',
+  send(
+    `<?xml version="1.0"?><rss version="2.0"><channel><title>Bilderdienst</title><link>${feedHost}/</link>${bilderItems.join('')}</channel></rss>`,
+    'application/rss+xml',
+  ),
+);
 feeds.route('/wenige.xml', send(manyItems('Wenige', 4), 'application/rss+xml'));
 
 const config = loadConfig({ ...process.env, SCHEDULER_ENABLED: 'false', COOKIE_SECURE: 'false' });
@@ -49,6 +81,8 @@ await ensureInitialAdmin(database.db, config.admin);
 
 const app = await buildApp({ config, database, http: testHttpClient() });
 await app.listen({ port: config.port, host: config.host });
+// Volltext und Bilder im Hintergrund verarbeiten (der Feed-Scheduler bleibt aus).
+app.contentWorker.start();
 
 const shutdown = async () => {
   await app.close();

@@ -9,6 +9,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { auth } from './auth/plugin.js';
 import { authRoutes } from './auth/routes.js';
 import { categoryRoutes } from './categories/routes.js';
+import { ContentWorker } from './content/worker.js';
 import type { AppConfig } from './config.js';
 import type { AppContext } from './context.js';
 import type { DatabaseHandle } from './db/client.js';
@@ -16,10 +17,14 @@ import { entryRoutes } from './entries/routes.js';
 import { feedRoutes } from './feeds/routes.js';
 import { Scheduler } from './feeds/scheduler.js';
 import { FeedService } from './feeds/service.js';
+import { imageRoutes } from './images/routes.js';
+import { ImageStore } from './images/store.js';
 import { AppError } from './lib/errors.js';
 import { ValidationError } from './lib/validate.js';
 import { HttpClient } from './net/http-client.js';
+import { runCleanup } from './retention/cleanup.js';
 import { healthRoutes } from './routes/health.js';
+import { searchRoutes } from './search/routes.js';
 import { settingsRoutes } from './settings/routes.js';
 import { userRoutes } from './users/routes.js';
 
@@ -36,6 +41,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     ctx: AppContext;
     scheduler: Scheduler;
+    contentWorker: ContentWorker;
   }
 }
 
@@ -86,14 +92,34 @@ export async function buildApp({
     db: database.db,
     http: httpClient,
     feeds: new FeedService(database.db, httpClient),
+    images: new ImageStore(database.db, httpClient, config.dataDir),
   };
   app.decorate('ctx', ctx);
 
-  const scheduler = new Scheduler(ctx.db, httpClient, app.log, config.fetch.concurrency);
+  const scheduler = new Scheduler(
+    ctx.db,
+    httpClient,
+    app.log,
+    config.fetch.concurrency,
+    async () => {
+      const result = await runCleanup(ctx.db, ctx.images);
+      if (result.entriesDeleted || result.imagesDeleted || result.orphanFilesDeleted) {
+        app.log.info(result, 'Bereinigung ausgeführt');
+      }
+    },
+  );
+  const contentWorker = new ContentWorker(ctx.db, httpClient, ctx.images, app.log);
   app.decorate('scheduler', scheduler);
-  if (config.schedulerEnabled) app.addHook('onReady', async () => scheduler.start());
+  app.decorate('contentWorker', contentWorker);
+  if (config.schedulerEnabled) {
+    app.addHook('onReady', async () => {
+      scheduler.start();
+      contentWorker.start();
+    });
+  }
   app.addHook('onClose', async () => {
     await scheduler.stop();
+    await contentWorker.stop();
     if (!http) await httpClient.close();
   });
 
@@ -123,6 +149,8 @@ export async function buildApp({
   await app.register(categoryRoutes, { prefix: '/api/categories', ctx });
   await app.register(feedRoutes, { prefix: '/api/feeds', ctx });
   await app.register(entryRoutes, { prefix: '/api/entries', ctx });
+  await app.register(searchRoutes, { prefix: '/api/search', ctx });
+  await app.register(imageRoutes, { prefix: '/api/images', ctx });
 
   const webDist = config.webDistDir ? resolve(config.webDistDir) : DEFAULT_WEB_DIST;
   const hasWeb = existsSync(join(webDist, 'index.html'));

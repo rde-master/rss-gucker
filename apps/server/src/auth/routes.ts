@@ -32,6 +32,8 @@ export function loadMe(ctx: AppContext, userId: number): Me {
       theme: settings.theme,
       viewMode: settings.viewMode,
       grouping: settings.grouping,
+      entryRetentionDays: settings.entryRetentionDays,
+      imageRetentionDays: settings.imageRetentionDays,
     })
     .from(users)
     .innerJoin(settings, eq(settings.userId, users.id))
@@ -47,6 +49,8 @@ export function loadMe(ctx: AppContext, userId: number): Me {
       theme: row.theme,
       viewMode: row.viewMode,
       grouping: row.grouping,
+      entryRetentionDays: row.entryRetentionDays,
+      imageRetentionDays: row.imageRetentionDays,
     },
   };
 }

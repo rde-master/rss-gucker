@@ -3,6 +3,7 @@ import {
   entryViews,
   markAllReadRequestSchema,
   markSeenRequestSchema,
+  readLaterRequestSchema,
 } from '@rss-gucker/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
@@ -18,13 +19,18 @@ import {
   markRead,
   markSeen,
   markUnread,
+  setReadLater,
 } from './service.js';
 
 const querySchema = z.object({
   feedId: z.coerce.number().int().positive().optional(),
   categoryId: z.coerce.number().int().positive().optional(),
   state: z.enum(entryStates).optional(),
-  sort: z.enum(['published', 'seen', 'read']).default('published'),
+  readLater: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  sort: z.enum(['published', 'seen', 'read', 'later']).default('published'),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   cursor: z.string().max(100).optional(),
   /** Ansicht, aus der die Liste geladen wird (nur für die Statistik). */
@@ -87,6 +93,21 @@ export const entryRoutes: FastifyPluginAsync<{ ctx: AppContext }> = async (app, 
     const { id } = parse(idParamSchema, request.params);
     if (markUnread(db, user.id, id))
       recordEvent(db, { userId: user.id, type: 'entry.unread', entryId: id });
+    return getEntry(db, user.id, id);
+  });
+
+  app.post('/:id/read-later', async (request) => {
+    const user = currentUser(request);
+    const { id } = parse(idParamSchema, request.params);
+    const { value } = parse(readLaterRequestSchema, request.body);
+    if (setReadLater(db, user.id, id, value)) {
+      recordEvent(db, {
+        userId: user.id,
+        type: 'entry.read_later',
+        entryId: id,
+        value: value ? 1 : 0,
+      });
+    }
     return getEntry(db, user.id, id);
   });
 
