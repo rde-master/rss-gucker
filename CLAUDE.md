@@ -1,0 +1,66 @@
+# CLAUDE.md – RSS Gucker
+
+Selbst gehosteter RSS-Reader (Web-App, API, MCP-Server) in einem Docker-Container.
+**`PLAN.md` ist die verbindliche Vorgabe.** Diese Datei enthält die Arbeitsregeln, Befehle und die Struktur.
+
+## Arbeitsregeln
+
+1. **Nachfragen statt annehmen.** Bei jeder Unklarheit, jedem Widerspruch zum Plan und jeder Entscheidung, die der Plan nicht abdeckt, erst fragen und dann weiterarbeiten.
+2. **Der Plan gilt.** `PLAN.md` ist die Vorgabe. Änderungen am Umfang nur nach Rückfrage; danach wird `PLAN.md` angepasst.
+3. **Phasenweise arbeiten.** Immer nur eine Phase. Am Ende jeder Phase steht ein lauffähiger Stand, die Abnahmekriterien sind erfüllt, und Claude Code meldet sich mit einer kurzen Zusammenfassung und wartet auf die Freigabe für die nächste Phase.
+4. **Nie direkt auf `main`.** Arbeit auf `dev` oder Feature-Branches, Pull Request nach `main`, kein eigener Merge, kein Force-Push auf geteilte Branches.
+5. **Commits** klein, thematisch sauber und als Conventional Commits, weil daraus die Version entsteht.
+6. **Tests gehören zur Arbeit.** Neue Logik bekommt Tests. Vor jedem Push laufen Lint, Typprüfung und Tests grün (`pnpm check`). Fehlschlagende Tests werden behoben, nicht abgeschaltet.
+7. **Sprache:** Oberfläche und Dokumentation auf Deutsch; Code, Bezeichner und Commits auf Englisch.
+8. **Sicherheit vor Bequemlichkeit.** Die Punkte aus `PLAN.md` Abschnitt 6 dürfen nicht umgangen werden. Jeder ausgehende Abruf läuft über den zentralen, abgesicherten HTTP-Client.
+9. **Datenbank:** Änderungen nur über Migrationen. Jede Abfrage ist auf den Nutzer eingeschränkt.
+10. **Keine Geheimnisse** im Repo, in Logs oder in Testdaten.
+11. **Abhängigkeiten** sparsam einsetzen; neue größere Bibliotheken vorher nennen.
+12. **Dokumentation mitführen:** `README.md`, `.env.example`, `CHANGELOG.md` (automatisch) und `docs/` bleiben aktuell.
+13. **Oberfläche prüfen:** Änderungen an der Oberfläche im Browser ansehen, hell und dunkel, Desktop und mobil.
+
+## Befehle
+
+| Befehl                               | Zweck                                                        |
+| ------------------------------------ | ------------------------------------------------------------ |
+| `pnpm install`                       | Abhängigkeiten installieren                                  |
+| `pnpm dev`                           | Server (Port 3000, tsx watch) und Vite (Port 5173) starten   |
+| `pnpm check`                         | Lint, Formatprüfung, Typprüfung, Unit-Tests – vor jedem Push |
+| `pnpm build`                         | Alle Pakete bauen (`shared` → `server` und `web`)            |
+| `pnpm test` / `pnpm test:watch`      | Vitest (Unit und Integration)                                |
+| `pnpm test:e2e`                      | Playwright gegen den gebauten Server (vorher `pnpm build`)   |
+| `pnpm format`                        | Prettier schreiben                                           |
+| `pnpm db:generate --name <name>`     | Migration aus `apps/server/src/db/schema.ts` erzeugen        |
+| `docker build -t rss-gucker:local .` | Image lokal bauen                                            |
+
+## Struktur
+
+```
+apps/server     Fastify-Server: API, später MCP, Scheduler; liefert die Web-App aus
+  src/config.ts   Umgebungsvariablen (Zod)
+  src/db/         SQLite (better-sqlite3, WAL), Drizzle-Schema, Migrationen mit Sicherung
+  src/routes/     HTTP-Routen
+  drizzle/        Generierte Migrationen (nie von Hand ändern, nur neue erzeugen)
+  test/           Integrationstests (Fastify inject, temporäre Datenbank)
+apps/web        React + Vite + Tailwind + React Router + TanStack Query
+  e2e/            Playwright-Tests
+packages/shared Gemeinsame Typen und Zod-Schemas für Server und Web
+docs/           Dokumentation (Deutsch)
+```
+
+## Technische Hinweise
+
+- **Node 26, pnpm 12.** Corepack ist in Node 26 nicht mehr enthalten; pnpm wird global installiert.
+- **TypeScript 6.0**, nicht 7: `typescript-eslint` unterstützt nur `<6.1` (Stand 2026-12-01). Wechsel auf TS 7, sobald typescript-eslint es unterstützt – vorher Besitzer fragen.
+- **Paket `shared` ohne Build im Entwicklungsbetrieb:** Die Export-Bedingung `@rss-gucker/source` zeigt auf `src/`. tsc, Vite, Vitest und tsx nutzen sie; Node in Produktion nutzt `dist/`.
+- **Install-Skripte** sind in pnpm 12 standardmäßig gesperrt. Freigaben stehen in `pnpm-workspace.yaml` unter `allowBuilds`.
+- **Migrationen** laufen beim Start. Sind Migrationen offen und enthält die Datenbank Tabellen, wird vorher `/data/backups/rss-gucker-<zeit>-vor-migration.db` angelegt.
+- **Sicherheits-Header** über `@fastify/helmet` mit strenger CSP (keine Inline-Skripte). Das Thema-Skript vor dem Rendern liegt deshalb als Datei in `apps/web/public/theme-init.js`.
+- **Proxy:** `TRUST_PROXY` nimmt IPs/CIDR des Reverse Proxys; leer = keinen `X-Forwarded-*`-Headern vertrauen.
+
+## Versionen und Releases
+
+- Conventional Commits auf Englisch. `feat` → Minor, `fix`/`perf` → Patch.
+- **Bis 1.0.0 (Phase 8):** Das Tag `v0.0.0` markiert den Start, Breaking Changes erhöhen nur die Minor-Version (`releaseRules` in `.releaserc.json`). Für 1.0.0 diese Regel entfernen und mit einem `feat!:`-Commit freigeben.
+- semantic-release läuft nach dem Merge in `main`, schreibt `CHANGELOG.md`, setzt das Tag und erstellt das GitHub-Release. Danach baut `image.yml` das Image (`X.Y.Z`, `X.Y`, `X`, `latest`). Push auf `dev` erzeugt das Tag `dev`.
+- Der Besitzer merged Pull Requests mit **Merge-Commit oder Rebase**, nicht mit Squash, damit die einzelnen Commit-Typen erhalten bleiben (bei Squash muss der PR-Titel ein Conventional Commit sein).
