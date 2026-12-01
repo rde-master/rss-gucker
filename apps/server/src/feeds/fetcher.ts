@@ -5,7 +5,7 @@ import { recordEvent } from '../events/record.js';
 import { HttpError, type HttpClient, type HttpResult } from '../net/http-client.js';
 import { tombstonedHashes } from '../retention/cleanup.js';
 import { dedupHash } from './dedup.js';
-import { FeedParseError, parseFeedBody, type ParsedFeed } from './parse.js';
+import { FeedParseError, parseFeedBody, type ParseOptions, type ParsedFeed } from './parse.js';
 import { computeNextFetch, parseRetryAfter } from './schedule.js';
 
 export const FEED_ACCEPT =
@@ -45,6 +45,7 @@ export async function loadFeed(
   http: HttpClient,
   url: string,
   headers: Record<string, string> = {},
+  options: ParseOptions = {},
 ): Promise<{ result: HttpResult; parsed: ParsedFeed | null }> {
   const result = await http.get(url, { headers: { accept: FEED_ACCEPT, ...headers } });
   if (result.status === 304) return { result, parsed: null };
@@ -56,7 +57,7 @@ export async function loadFeed(
   }
   return {
     result,
-    parsed: parseFeedBody(result.body, result.headers.get('content-type'), result.url),
+    parsed: parseFeedBody(result.body, result.headers.get('content-type'), result.url, options),
   };
 }
 
@@ -138,7 +139,19 @@ export async function fetchFeed(
 
   let outcome: FetchOutcome;
   try {
-    const { result, parsed } = await loadFeed(http, feed.url, conditional);
+    // Bekannte (auch gelöschte) Einträge vor der Bereinigung aussortieren.
+    const known = new Set(
+      (
+        db.$client
+          .prepare(
+            'SELECT dedup_hash AS h FROM entries WHERE feed_id = ? UNION SELECT dedup_hash FROM entry_tombstones WHERE feed_id = ?',
+          )
+          .all(feed.id, feed.id) as { h: string }[]
+      ).map((r) => r.h),
+    );
+    const { result, parsed } = await loadFeed(http, feed.url, conditional, {
+      skip: (h) => known.has(h),
+    });
     const now = new Date();
     const newIds = parsed ? storeEntries(db, feed, parsed, now) : [];
     const newEntries = newIds.length;

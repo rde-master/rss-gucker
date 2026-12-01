@@ -155,3 +155,26 @@ describe('decodeBody', () => {
     expect(parseFeedBody(bytes, null, 'https://bom.example/').title).toBe('Bömchen');
   });
 });
+
+describe('skipping known items', () => {
+  it('computes the same hash before sanitizing as afterwards', () => {
+    for (const [name, url] of [
+      ['rss2.xml', 'https://blog.example.com/feed'],
+      ['atom.xml', 'https://news.example.org/atom.xml'],
+      ['rdf.xml', 'https://rdf.example.net/rss'],
+      ['feed.json', 'https://json.example.com/feed.json'],
+    ] as const) {
+      const full = parseFeedBody(fixture(name), null, url);
+      const known = new Set(full.items.map((i) => dedupHash(i)));
+      const again = parseFeedBody(fixture(name), null, url, { skip: (h) => known.has(h) });
+      // Nur Einträge ohne GUID und ohne Titel können nicht vorab erkannt werden.
+      const unskippable = full.items.filter(
+        (i) => !i.guid && i.title.startsWith('Ein Eintrag ganz ohne Titel'),
+      );
+      expect(
+        again.items.map((i) => i.title),
+        name,
+      ).toEqual(unskippable.map((i) => i.title));
+    }
+  });
+});
