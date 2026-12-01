@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/rde-master/rss-gucker/compare/v0.4.0...v0.5.0) (2026-12-01)
+
+### Features
+
+* **server:** add api tokens and ai results ([6c6e9b0](https://github.com/rde-master/rss-gucker/commit/6c6e9b0b5fb601a67e13721552d6c90350e7edd9))
+* **server:** add mcp server with streamable http at /mcp ([8b046d0](https://github.com/rde-master/rss-gucker/commit/8b046d045de54c5a36716f6e3629cec26a61e417))
+* **server:** add read-only rest api v1 with openapi document ([85d11ad](https://github.com/rde-master/rss-gucker/commit/85d11ad3b0c7f09142afbde733191818eb8e200a))
+* **server:** register token, api and mcp routes ([508135d](https://github.com/rde-master/rss-gucker/commit/508135d0a4e1943982b4e7b7194d5beb3790339f))
+* **shared:** add ai result and token types ([073efa3](https://github.com/rde-master/rss-gucker/commit/073efa33c1a3cd572f5e3f8d9294ce282c4e1adf))
+* **web:** add api and mcp page with tokens and docs, show ai results ([d1d46e2](https://github.com/rde-master/rss-gucker/commit/d1d46e20ff2cf94839d91b1872002f38687e658e))
+
+### Bug Fixes
+
+* **server:** use guids as links only when they are absolute urls ([c65453b](https://github.com/rde-master/rss-gucker/commit/c65453bfef232e02c2fbaf1e01ed5ddfd85e76e9))
+
 ## [0.4.0](https://github.com/rde-master/rss-gucker/compare/v0.3.1...v0.4.0) (2026-12-01)
 
 ### Features
