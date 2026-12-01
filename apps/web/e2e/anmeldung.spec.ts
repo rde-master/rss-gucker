@@ -24,7 +24,8 @@ test('meldet ab', async ({ page }) => {
   await page.goto('/');
   await loginViaForm(page, ADMIN.username, ADMIN.password);
   await expect(page.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeVisible();
-  await page.getByRole('button', { name: 'Abmelden' }).first().click();
+  await page.goto('/verwaltung/konto');
+  await page.getByRole('main').getByRole('button', { name: 'Abmelden' }).click();
   await expect(page).toHaveURL(/\/anmelden$/);
   await page.goto('/');
   await expect(page).toHaveURL(/\/anmelden$/);

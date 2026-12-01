@@ -13,6 +13,9 @@ const pages = [
   '/verwaltung/konto',
   '/verwaltung/api',
   '/verwaltung/nutzer',
+  '/verwaltung/benachrichtigungen',
+  '/verwaltung/widgets',
+  '/mehr',
 ];
 
 test('keine Seite ist breiter als der Bildschirm', async ({ page }) => {
