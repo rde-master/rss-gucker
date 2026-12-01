@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Beispiel-Blog</title>
+    <link>https://blog.example.com/</link>
+    <description>Ein Blog über Dinge</description>
+    <item>
+      <title>Größer &amp; schöner</title>
+      <link>/artikel/1</link>
+      <guid isPermaLink="false">artikel-1</guid>
+      <pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate>
+      <dc:creator>Erika Muster</dc:creator>
+      <description>&lt;p&gt;Kurzer Anriss&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p onclick="alert(1)">Voller <b>Text</b> <a href="/mehr">mehr</a> <a href="javascript:alert(1)">böse</a></p><script>alert('x')</script><img src="/bilder/a.jpg" style="width:1px"><iframe src="https://evil.example"></iframe>]]></content:encoded>
+    </item>
+    <item>
+      <title>Mit Medienbild</title>
+      <link>https://blog.example.com/artikel/2</link>
+      <guid>https://blog.example.com/artikel/2</guid>
+      <pubDate>Sun, 29 Nov 2026 09:00:00 +0100</pubDate>
+      <media:thumbnail url="https://cdn.example.com/thumb.jpg"/>
+      <description>Nur Text</description>
+    </item>
+    <item>
+      <link>https://blog.example.com/artikel/3</link>
+      <description>&lt;p&gt;Ein Eintrag ganz ohne Titel, aber mit Text, der als Titel dient.&lt;/p&gt;</description>
+      <enclosure url="https://cdn.example.com/enc.png" type="image/png" length="10"/>
+    </item>
+  </channel>
+</rss>
