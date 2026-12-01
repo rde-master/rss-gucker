@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- Kommandozeilenwerkzeug, gibt Messwerte aus */
 /**
  * Lasttest (PLAN.md Phase 8): mehrere Nutzer mit je 50 Feeds.
  * Aufruf: pnpm --filter @rss-gucker/server loadtest [nutzer] [feeds] [einträge je feed]
