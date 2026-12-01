@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isKnownReleaseNotesVersion } from './releaseNotes.js';
 import { themes } from './theme.js';
 
 // ---- Grenzwerte ---------------------------------------------------------------
@@ -89,6 +90,13 @@ export const updateSettingsRequestSchema = z
   .partial();
 export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequestSchema>;
 
+export const releaseNotesSeenRequestSchema = z.object({
+  version: z
+    .string()
+    .max(20)
+    .refine(isKnownReleaseNotesVersion, 'Unbekannte Version der Versionshinweise'),
+});
+
 const colorSchema = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, 'Die Farbe muss als #RRGGBB angegeben werden')
@@ -139,6 +147,8 @@ export interface UserSettings {
   grouping: Grouping;
   entryRetentionDays: number;
   imageRetentionDays: number;
+  /** Neueste gesehene Version der Versionshinweise (null: vor Einführung angelegt). */
+  releaseNotesSeen: string | null;
 }
 
 export interface Me {

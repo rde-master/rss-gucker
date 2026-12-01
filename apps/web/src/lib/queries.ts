@@ -80,6 +80,17 @@ export function useLogout() {
   });
 }
 
+export function useMarkReleaseNotesSeen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (version: string) =>
+      api<UserSettings>('POST', '/settings/release-notes-seen', { version }),
+    onSuccess: (settings) => {
+      qc.setQueryData<Me | null>(keys.me, (me) => (me ? { ...me, settings } : me));
+    },
+  });
+}
+
 export function useChangePassword() {
   return useMutation({
     mutationFn: (input: { currentPassword: string; newPassword: string }) =>

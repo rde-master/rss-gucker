@@ -25,7 +25,7 @@ test('Admin legt Nutzer an; der neue Nutzer sieht nichts vom Admin', async ({ pa
   await userPage.goto('/anmelden');
   await loginViaForm(userPage, username, 'anfangs-passwort-1');
   await expect(userPage.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeVisible();
-  await expect(userPage.getByText('Keine ungelesenen Einträge')).toBeVisible();
+  await expect(userPage.getByText('Du bist auf dem neuesten Stand')).toBeVisible();
 
   await userPage.goto('/verwaltung/feeds');
   await expect(userPage.getByText('Noch keine Feeds')).toBeVisible();

@@ -73,6 +73,8 @@ export const settings = sqliteTable('settings', {
   theme: text('theme', { enum: ['light', 'dark', 'auto'] })
     .notNull()
     .default('auto'),
+  /** Neueste Version, deren Hinweise („Was ist neu“) der Nutzer gesehen hat. */
+  releaseNotesSeen: text('release_notes_seen'),
   /** Pushover: Nutzerschlüssel und App-Token (zum Senden nötig, daher nicht gehasht). */
   pushoverUserKey: text('pushover_user_key'),
   pushoverAppToken: text('pushover_app_token'),

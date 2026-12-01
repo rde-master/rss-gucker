@@ -15,6 +15,7 @@ import { keys, useCategories, useEntryCounts, useMe, useUpdateSettings } from '.
 import { useImageRefresh } from '../../lib/useImageRefresh';
 import { useConfirm } from '../ConfirmDialog';
 import { Button, EmptyState, ErrorText, LoadError, Spinner } from '../ui';
+import { AllCaughtUp } from './AllCaughtUp';
 import { EntryCard } from './EntryCard';
 import { EntryPopup } from './EntryPopup';
 import { ShortcutsDialog } from './ShortcutsDialog';
@@ -440,6 +441,13 @@ export function EntryList(props: EntryListProps) {
   // ---- Darstellung --------------------------------------------------------------
 
   const unreadCount = counts.data?.unread;
+  const allSeen = items.every((e) => effectiveState(e) !== 'unread');
+  const caughtUp = trackSeen && query.isSuccess && items.length > 0 && !hasNextPage && allSeen;
+  // Alles durchgesehen: Markierungen sofort senden, damit der Zähler gleich stimmt.
+  useEffect(() => {
+    if (!caughtUp) return;
+    void queue.flush().then(() => qc.invalidateQueries({ queryKey: keys.counts }));
+  }, [caughtUp, queue, qc]);
   const containerClass =
     viewMode === 'tiles'
       ? 'grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4'
@@ -516,9 +524,13 @@ export function EntryList(props: EntryListProps) {
       {query.isError && (
         <LoadError message={errorMessage(query.error)} onRetry={() => void query.refetch()} />
       )}
-      {query.isSuccess && items.length === 0 && (
-        <EmptyState title={props.emptyTitle}>{props.emptyText}</EmptyState>
-      )}
+      {query.isSuccess &&
+        items.length === 0 &&
+        (trackSeen ? (
+          <AllCaughtUp onRefresh={() => void refresh()} busy={query.isRefetching} />
+        ) : (
+          <EmptyState title={props.emptyTitle}>{props.emptyText}</EmptyState>
+        ))}
 
       <LayoutGroup>
         <div className="space-y-8">
@@ -578,11 +590,24 @@ export function EntryList(props: EntryListProps) {
           <Spinner />
         </div>
       )}
-      {query.isSuccess && items.length > 0 && !hasNextPage && (
+      {query.isSuccess && items.length > 0 && !hasNextPage && !trackSeen && (
         <p className="py-10 text-center text-sm text-stone-500">Ende der Liste</p>
       )}
-      {/* Platz am Ende, damit auch die letzten Einträge oben herausgescrollt werden können. */}
-      {trackSeen && items.length > 0 && <div aria-hidden="true" className="h-[70vh]" />}
+      {/* Übersicht: Am Ende eine volle Bildschirmhöhe Platz, damit auch die letzten
+          Einträge oben herausgescrollt (und damit gesehen) werden können. */}
+      {trackSeen && query.isSuccess && items.length > 0 && !hasNextPage && (
+        <div data-testid="listen-ende" className="min-h-dvh pt-10">
+          <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top)+1.5rem)]">
+            {allSeen ? (
+              <AllCaughtUp onRefresh={() => void refresh()} busy={query.isRefetching} />
+            ) : (
+              <p className="text-center text-sm text-stone-500">
+                Ende der Liste – weiterscrollen, um die letzten Einträge als gesehen zu markieren.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       <EntryPopup
         entryId={popupId}

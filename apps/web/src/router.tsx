@@ -75,6 +75,10 @@ export const router = createBrowserRouter([
                 lazy: lazyPage(() => import('./pages/verwaltung/ApiPage'), 'ApiPage'),
               },
               {
+                path: 'changelog',
+                lazy: lazyPage(() => import('./pages/verwaltung/ChangelogPage'), 'ChangelogPage'),
+              },
+              {
                 path: 'nutzer',
                 lazy: lazyPage(() => import('./pages/verwaltung/UsersPage'), 'UsersPage'),
               },

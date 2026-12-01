@@ -81,6 +81,7 @@ Drei Zustände pro Eintrag und Nutzer:
 | gelesen   | Popup wurde geöffnet                                     |
 
 - Beim Durchscrollen wird ein Eintrag sofort ausgegraut und im Hintergrund als gesehen gespeichert (gebündelte Anfragen). Er bleibt bis zum nächsten Laden oder Aktualisieren der Übersicht stehen und verschwindet dann.
+- Am Ende der Übersicht steht eine Bildschirmhöhe Platz, damit auch die letzten Einträge herausgescrollt werden können. Ist alles gesehen, erscheint der Hinweis „Du bist auf dem neuesten Stand“ (auch bei leerer Übersicht).
 - „Alle als gelesen markieren“ gibt es für die ganze Übersicht und pro Kategorie, jeweils mit Rückfrage.
 - Im Popup gibt es einen Button „Als ungelesen markieren“.
 
@@ -96,7 +97,8 @@ Drei Zustände pro Eintrag und Nutzer:
 - **Später lesen:** vorgemerkte Einträge.
 - **Suche:** Volltextsuche über alle vorhandenen Einträge des Nutzers, filterbar nach Kategorie, Feed und Zustand.
 - **Statistik:** siehe 4.10.
-- **Verwaltung:** Feeds, Kategorien, Einstellungen, Tokens, Widgets; für Admins zusätzlich Nutzer und Systemstatus.
+- **Verwaltung:** Feeds, Kategorien, Einstellungen, Tokens, Widgets, Changelog; für Admins zusätzlich Nutzer und Systemstatus.
+- **Changelog und „Was ist neu“:** Deutsche, nutzerverständliche Versionshinweise (`packages/shared/src/releaseNotes.ts`, von Hand gepflegt; die technische `CHANGELOG.md` bleibt daneben bestehen). Die Seite „Changelog“ zeigt alle Versionen. Nach einem Update erscheint einmal pro Nutzer ein Popup mit den noch nicht gesehenen Hinweisen; der Stand wird serverseitig gespeichert. Neue Nutzer sehen das Popup nicht.
 
 ### 4.6 Popup
 

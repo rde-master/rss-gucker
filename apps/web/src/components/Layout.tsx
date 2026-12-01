@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { fetchHealth } from '../lib/api';
 import { navItems } from '../lib/navigation';
 import { useEntryCounts, useLogout, useMe } from '../lib/queries';
@@ -8,6 +8,7 @@ import { Logo } from './Logo';
 import { OfflineBanner } from './OfflineBanner';
 import { BookmarkNavIcon, CheckIcon, EyeIcon, InboxIcon, MenuIcon, SearchIcon } from './NavIcons';
 import { ThemeToggle } from './ThemeToggle';
+import { WhatsNewDialog } from './releaseNotes/WhatsNewDialog';
 
 function UserMenu() {
   const me = useMe();
@@ -124,11 +125,15 @@ export function Layout() {
           </ul>
         </nav>
         <div className="px-5 py-4 text-xs text-stone-500">
-          {health.data
-            ? `Version ${health.data.version}`
-            : health.isError
-              ? 'Server nicht erreichbar'
-              : '…'}
+          {health.data ? (
+            <Link to="/verwaltung/changelog" className="hover:underline" title="Changelog">
+              Version {health.data.version}
+            </Link>
+          ) : health.isError ? (
+            'Server nicht erreichbar'
+          ) : (
+            '…'
+          )}
         </div>
       </aside>
 
@@ -160,6 +165,7 @@ export function Layout() {
         </main>
       </div>
       <TabBar />
+      <WhatsNewDialog />
     </div>
   );
 }

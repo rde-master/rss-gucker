@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addFeedViaApi, loginAsFreshUser } from './helpers';
+import { addFeedViaApi, loginAsFreshUser, pretendOlderVersion } from './helpers';
 
 /** Prüft die Seite mit axe (WCAG 2.1 A/AA) und liefert lesbare Verstöße. */
 async function violations(page: Page) {
@@ -44,6 +44,7 @@ for (const scheme of ['light', 'dark'] as const) {
         '/verwaltung/einstellungen',
         '/verwaltung/konto',
         '/verwaltung/api',
+        '/verwaltung/changelog',
         '/verwaltung/nutzer',
       ];
       for (const path of paths) {
@@ -58,6 +59,20 @@ for (const scheme of ['light', 'dark'] as const) {
       // Einblend-Animation abwarten (sonst misst axe halbtransparente Farben).
       await page.waitForTimeout(400);
       expect(await violations(page), 'Popup').toEqual([]);
+
+      await pretendOlderVersion(page);
+      await page.goto('/verwaltung/feeds');
+      await expect(page.getByRole('dialog', { name: 'Was ist neu' })).toBeVisible();
+      await page.waitForTimeout(400);
+      expect(await violations(page), 'Was ist neu').toEqual([]);
+      await page.getByRole('button', { name: 'Verstanden' }).click();
+
+      await page.goto('/');
+      await expect(page.locator('article[data-entry-id]').first()).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(page.getByText('Du bist auf dem neuesten Stand')).toBeVisible();
+      await page.waitForTimeout(800);
+      expect(await violations(page), 'Hinweis „neuester Stand“').toEqual([]);
     });
   });
 }

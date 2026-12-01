@@ -1,6 +1,7 @@
 import { and, count, eq, ne, sql } from 'drizzle-orm';
 import {
   DEFAULT_CATEGORY,
+  latestReleaseNotesVersion,
   passwordSchema,
   usernameSchema,
   type Role,
@@ -34,7 +35,10 @@ export async function createUser(
       .values({ username: input.username.trim(), passwordHash, role: input.role })
       .returning({ id: users.id })
       .get();
-    tx.insert(settings).values({ userId: user.id }).run();
+    // Neue Nutzer kennen keine alte Version – kein „Was ist neu“ beim ersten Besuch.
+    tx.insert(settings)
+      .values({ userId: user.id, releaseNotesSeen: latestReleaseNotesVersion })
+      .run();
     tx.insert(categories)
       .values({ userId: user.id, name: DEFAULT_CATEGORY.name, color: DEFAULT_CATEGORY.color })
       .run();

@@ -1,3 +1,4 @@
+import { releaseNotes } from '@rss-gucker/shared';
 import { expect, type Page } from '@playwright/test';
 
 export const ADMIN = { username: 'admin', password: 'e2e-admin-passwort' };
@@ -82,4 +83,13 @@ export async function entryState(page: Page, title: string): Promise<string> {
     if (items.some((e) => e.title === title)) return state;
   }
   return 'fehlt';
+}
+
+/** Stellt den Nutzer auf eine ältere Version zurück, als hätte er ein Update verpasst. */
+export async function pretendOlderVersion(page: Page) {
+  const res = await page.request.post('/api/settings/release-notes-seen', {
+    headers: { 'X-Requested-With': 'rss-gucker' },
+    data: { version: releaseNotes[1]!.version },
+  });
+  expect(res.ok()).toBe(true);
 }
