@@ -1,7 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import type { Category } from '@rss-gucker/shared';
 import { useConfirm } from '../../components/ConfirmDialog';
-import { Button, Card, ErrorText, Field, Input, PageHeader, Spinner } from '../../components/ui';
+import {
+  Button,
+  Card,
+  ErrorText,
+  Field,
+  Input,
+  PageHeader,
+  Spinner,
+  LoadError,
+} from '../../components/ui';
 import { errorMessage } from '../../lib/api';
 import { useCategories, useCategoryMutations } from '../../lib/queries';
 
@@ -221,6 +230,12 @@ export function CategoriesPage() {
         </form>
       </Card>
       {categories.isPending && <Spinner />}
+      {categories.isError && (
+        <LoadError
+          message={errorMessage(categories.error)}
+          onRetry={() => void categories.refetch()}
+        />
+      )}
       <ErrorText>{remove.isError && errorMessage(remove.error)}</ErrorText>
       {list.length > 0 && (
         <Card>

@@ -9,6 +9,7 @@ import {
   ErrorText,
   PageHeader,
   Spinner,
+  LoadError,
 } from '../../components/ui';
 import { errorMessage } from '../../lib/api';
 import { formatDateTime, formatInterval, formatRelative } from '../../lib/format';
@@ -109,7 +110,9 @@ export function FeedsPage() {
       <div className="space-y-4">
         <ErrorText>{actionError}</ErrorText>
         {(feeds.isPending || categories.isPending) && <Spinner />}
-        {feeds.isError && <ErrorText>{errorMessage(feeds.error)}</ErrorText>}
+        {feeds.isError && (
+          <LoadError message={errorMessage(feeds.error)} onRetry={() => void feeds.refetch()} />
+        )}
         {feeds.isSuccess && cats.length === 0 && (
           <EmptyState title="Keine Kategorie vorhanden">
             Lege zuerst unter „Kategorien“ eine Kategorie an.

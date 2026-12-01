@@ -12,7 +12,12 @@ export function Heatmap({ data, title }: { data: number[][]; title: string }) {
   return (
     <figure className="min-w-0">
       <figcaption className="sr-only">{title}</figcaption>
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="group"
+        aria-label={`${title} (waagerecht scrollbar)`}
+      >
         <div
           className="relative inline-grid min-w-full grid-cols-[2rem_repeat(24,minmax(14px,1fr))] gap-[2px] text-[10px] text-stone-500"
           role="img"

@@ -1,6 +1,6 @@
 import type { Entry, ViewMode } from '@rss-gucker/shared';
 import { motion } from 'motion/react';
-import { useCallback, type KeyboardEvent } from 'react';
+import { useCallback, useId, type KeyboardEvent } from 'react';
 import { formatDateTime, formatRelative } from '../../lib/format';
 import { AiBadge } from './AiBadge';
 import { FeedIcon } from './FeedIcon';
@@ -64,6 +64,7 @@ export function EntryCard({
 }: EntryCardProps) {
   const id = entry.id;
   const imageSrc = entry.imageUrl;
+  const titleId = useId();
   const ref = useCallback((el: HTMLElement | null) => register(id, el), [register, id]);
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -104,8 +105,7 @@ export function EntryCard({
       data-entry-id={entry.id}
       data-state={dimmed ? 'gedimmt' : 'normal'}
       tabIndex={0}
-      role="button"
-      aria-label={entry.title}
+      aria-labelledby={titleId}
       onClick={onOpen}
       onKeyDown={onKey}
       className={base}
@@ -124,6 +124,7 @@ export function EntryCard({
           <div className="flex flex-1 flex-col gap-2 p-4">
             {header}
             <h2
+              id={titleId}
               className={`font-semibold leading-snug ${imageSrc ? 'line-clamp-3' : 'line-clamp-4 text-lg'}`}
             >
               {entry.title}
@@ -141,7 +142,9 @@ export function EntryCard({
         <div className="flex gap-4 px-4 py-3">
           <div className="min-w-0 flex-1 space-y-1">
             {header}
-            <h2 className="font-semibold leading-snug">{entry.title}</h2>
+            <h2 id={titleId} className="font-semibold leading-snug">
+              {entry.title}
+            </h2>
             {entry.summaryText && (
               <p className="line-clamp-2 text-sm text-stone-600 dark:text-stone-400">
                 {entry.summaryText}
