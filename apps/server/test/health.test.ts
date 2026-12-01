@@ -80,6 +80,11 @@ describe('server', () => {
     expect(res.body).toContain('RSS Gucker');
     const head = await server.inject({ method: 'HEAD', url: '/' });
     expect(head.statusCode).toBe(200);
+    const asset = await server.inject({ method: 'GET', url: '/assets/index-alt.js' });
+    expect(asset.statusCode).toBe(404);
+    expect((await server.inject({ method: 'GET', url: '/favicon-fehlt.png' })).statusCode).toBe(
+      404,
+    );
     await server.close();
   });
 });

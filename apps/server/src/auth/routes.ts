@@ -30,6 +30,8 @@ export function loadMe(ctx: AppContext, userId: number): Me {
       role: users.role,
       fetchIntervalMinutes: settings.fetchIntervalMinutes,
       theme: settings.theme,
+      viewMode: settings.viewMode,
+      grouping: settings.grouping,
     })
     .from(users)
     .innerJoin(settings, eq(settings.userId, users.id))
@@ -40,7 +42,12 @@ export function loadMe(ctx: AppContext, userId: number): Me {
     id: row.id,
     username: row.username,
     role: row.role,
-    settings: { fetchIntervalMinutes: row.fetchIntervalMinutes, theme: row.theme },
+    settings: {
+      fetchIntervalMinutes: row.fetchIntervalMinutes,
+      theme: row.theme,
+      viewMode: row.viewMode,
+      grouping: row.grouping,
+    },
   };
 }
 

@@ -64,10 +64,17 @@ const intervalSchema = z
     `Das Intervall darf höchstens ${INTERVAL_MAX_MINUTES} Minuten betragen`,
   );
 
+export const viewModes = ['list', 'tiles'] as const;
+export type ViewMode = (typeof viewModes)[number];
+export const groupings = ['date', 'category'] as const;
+export type Grouping = (typeof groupings)[number];
+
 export const updateSettingsRequestSchema = z
   .object({
     fetchIntervalMinutes: intervalSchema,
     theme: z.enum(themes),
+    viewMode: z.enum(viewModes),
+    grouping: z.enum(groupings),
   })
   .partial();
 export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequestSchema>;
@@ -118,6 +125,8 @@ export type UpdateFeedRequest = z.infer<typeof updateFeedRequestSchema>;
 export interface UserSettings {
   fetchIntervalMinutes: number;
   theme: (typeof themes)[number];
+  viewMode: ViewMode;
+  grouping: Grouping;
 }
 
 export interface Me {
@@ -194,10 +203,48 @@ export interface Entry {
   readLater: boolean;
 }
 
+export interface EntryDetail extends Entry {
+  /** Bereinigtes HTML aus dem Feed (Volltext folgt in Phase 4). */
+  html: string | null;
+  siteUrl: string | null;
+  categoryName: string;
+  categoryColor: string;
+  seenAt: string | null;
+  readAt: string | null;
+}
+
 export interface EntryPage {
   items: Entry[];
   nextCursor: string | null;
+  /**
+   * Höchste Eintrags-ID beim Laden der ersten Seite. „Alle als gelesen“ bezieht
+   * sich nur auf Einträge bis zu dieser ID – später eingetroffene bleiben ungelesen.
+   */
+  snapshotId: number;
 }
+
+export interface EntryCounts {
+  unread: number;
+  byCategory: Record<number, number>;
+}
+
+export const entryStates = ['unread', 'seen', 'read'] as const;
+export type EntryState = (typeof entryStates)[number];
+
+/** Ansichten mit Eintragslisten (für die Nutzungsstatistik). */
+export const entryViews = ['overview', 'seen', 'read'] as const;
+export type EntryView = (typeof entryViews)[number];
+
+export const markSeenRequestSchema = z.object({
+  ids: z.array(z.number().int().positive()).min(1).max(500),
+});
+export type MarkSeenRequest = z.infer<typeof markSeenRequestSchema>;
+
+export const markAllReadRequestSchema = z.object({
+  maxId: z.number().int().nonnegative(),
+  categoryId: z.number().int().positive().optional(),
+});
+export type MarkAllReadRequest = z.infer<typeof markAllReadRequestSchema>;
 
 export interface ApiErrorBody {
   error: string;
@@ -225,5 +272,11 @@ export const eventTypes = [
   'feed.updated',
   'feed.deleted',
   'feed.fetch',
+  'entry.seen',
+  'entry.read',
+  'entry.unread',
+  'entry.mark_all_read',
+  'entry.external_open',
+  'view.opened',
 ] as const;
 export type EventType = (typeof eventTypes)[number];

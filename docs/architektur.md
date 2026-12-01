@@ -32,6 +32,23 @@ Browser ──HTTPS──▶ Reverse Proxy ──HTTP──▶ Fastify (apps/ser
 
 Feeds, Kategorien, Einträge und Einstellungen gehören immer genau einem Nutzer; jede Abfrage filtert nach dem angemeldeten Nutzer.
 
+## Lesestatus
+
+Jeder Eintrag hat genau einen Zustand: `unread` → `seen` (oben aus dem Bild gescrollt) → `read` (Popup geöffnet). „Als ungelesen markieren“ setzt zurück auf `unread`. Gesehen-Markierungen stufen gelesene Einträge nie zurück.
+
+Die Übersicht lädt nur ungelesene Einträge und hält die geladene Liste bis zum nächsten Laden oder „Aktualisieren“ fest. Ein `IntersectionObserver` merkt sich, welche Karten sichtbar waren; verlässt eine solche Karte den Bildbereich nach oben, wird sie sofort ausgegraut und gesammelt (`SeenQueue`, gebündelt nach 1,5 s, beim Verlassen der Seite per `keepalive`) an `POST /api/entries/seen` gemeldet. „Alle als gelesen“ bezieht sich nur auf Einträge bis zur `snapshotId` der geladenen Liste – später eingetroffene bleiben ungelesen.
+
+| Endpunkt                          | Zweck                                         |
+| --------------------------------- | --------------------------------------------- |
+| `GET /api/entries`                | Liste nach Zustand, Kategorie, Feed; Blättern |
+| `GET /api/entries/counts`         | Ungelesene gesamt und je Kategorie            |
+| `GET /api/entries/:id`            | Details mit bereinigtem HTML                  |
+| `POST /api/entries/seen`          | Bis zu 500 IDs als gesehen                    |
+| `POST /api/entries/:id/read`      | Gelesen (Popup)                               |
+| `POST /api/entries/:id/unread`    | Als ungelesen markieren                       |
+| `POST /api/entries/mark-all-read` | Alle / pro Kategorie bis `maxId`              |
+| `POST /api/entries/:id/external`  | „Extern lesen“ für die Statistik              |
+
 ## Ausgehende Abrufe
 
 Alle Abrufe laufen über `apps/server/src/net/http-client.ts`. Der Client prüft Schema (nur http/https), IP-Literale und – beim Verbindungsaufbau – jede aufgelöste Adresse gegen die Richtlinie in `address-policy.ts` (nur öffentliches Unicast). Weiterleitungen folgt er selbst und prüft jede Station neu. Zeitlimit und Größenbegrenzung gelten für jeden Abruf.

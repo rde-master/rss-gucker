@@ -19,3 +19,59 @@ html.dark {
 body {
   @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
 }
+
+/* Inhalt im Popup (bereinigtes Fremd-HTML) */
+.entry-content {
+  @apply max-w-none text-[1.0625rem] leading-relaxed text-stone-800 dark:text-stone-200;
+}
+.entry-content > * + * {
+  @apply mt-4;
+}
+.entry-content h1,
+.entry-content h2,
+.entry-content h3,
+.entry-content h4 {
+  @apply mt-8 font-semibold tracking-tight text-stone-900 dark:text-stone-100;
+}
+.entry-content h1,
+.entry-content h2 {
+  @apply text-xl;
+}
+.entry-content h3,
+.entry-content h4 {
+  @apply text-lg;
+}
+.entry-content a[href] {
+  @apply font-medium text-brand-700 underline decoration-brand-500/40 underline-offset-2 hover:decoration-brand-500 dark:text-brand-500;
+}
+.entry-content ul {
+  @apply list-disc pl-6;
+}
+.entry-content ol {
+  @apply list-decimal pl-6;
+}
+.entry-content li + li {
+  @apply mt-1;
+}
+.entry-content blockquote {
+  @apply border-l-4 border-stone-300 pl-4 text-stone-600 italic dark:border-stone-700 dark:text-stone-400;
+}
+.entry-content pre {
+  @apply overflow-x-auto rounded-lg bg-stone-100 p-4 text-sm dark:bg-stone-800;
+}
+.entry-content code {
+  @apply rounded bg-stone-100 px-1 py-0.5 text-[0.9em] dark:bg-stone-800;
+}
+.entry-content pre code {
+  @apply bg-transparent p-0;
+}
+.entry-content table {
+  @apply w-full border-collapse text-sm;
+}
+.entry-content th,
+.entry-content td {
+  @apply border border-stone-200 px-2 py-1 dark:border-stone-700;
+}
+.entry-content hr {
+  @apply border-stone-200 dark:border-stone-800;
+}

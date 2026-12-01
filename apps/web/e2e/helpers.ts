@@ -48,3 +48,38 @@ export async function loginAsFreshUser(page: Page): Promise<string> {
   await loginViaApi(page, username, 'e2e-nutzer-passwort');
   return username;
 }
+
+const H = { 'X-Requested-With': 'rss-gucker' };
+
+/** Legt per API einen Feed an (optional in einer neuen Kategorie) und liefert die Kategorie-ID. */
+export async function addFeedViaApi(
+  page: Page,
+  path: string,
+  categoryName?: string,
+): Promise<number> {
+  let categoryId: number;
+  if (categoryName) {
+    const res = await page.request.post('/api/categories', {
+      data: { name: categoryName, color: '#0ea5e9' },
+      headers: H,
+    });
+    categoryId = (await res.json()).id;
+  } else {
+    categoryId = (await (await page.request.get('/api/categories')).json())[0].id;
+  }
+  const res = await page.request.post('/api/feeds', {
+    data: { url: `${FEED_HOST}${path}`, categoryId },
+    headers: H,
+  });
+  expect(res.status(), await res.text()).toBe(201);
+  return categoryId;
+}
+
+export async function entryState(page: Page, title: string): Promise<string> {
+  for (const state of ['unread', 'seen', 'read']) {
+    const res = await page.request.get(`/api/entries?state=${state}&limit=200`);
+    const items = (await res.json()).items as { title: string }[];
+    if (items.some((e) => e.title === title)) return state;
+  }
+  return 'fehlt';
+}

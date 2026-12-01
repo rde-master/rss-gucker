@@ -146,7 +146,10 @@ export async function buildApp({
   app.setNotFoundHandler((request, reply) => {
     const isApi = request.url.startsWith('/api') || request.url.startsWith('/mcp');
     const isRead = request.method === 'GET' || request.method === 'HEAD';
-    if (!isApi && hasWeb && isRead) {
+    // Fehlende Dateien (z. B. veraltete Assets) bekommen 404 statt der App-Seite.
+    const path = request.url.split('?')[0] ?? '';
+    const looksLikeFile = path.startsWith('/assets/') || /\.[a-z0-9]{1,8}$/i.test(path);
+    if (!isApi && hasWeb && isRead && !looksLikeFile) {
       return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
     }
     return reply.code(404).send({ error: 'Nicht gefunden' });
