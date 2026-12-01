@@ -216,11 +216,20 @@ export interface Entry {
   summaryText: string | null;
   /** Bild aus dem eigenen Zwischenspeicher (`/api/images/…`) oder null. */
   imageUrl: string | null;
+  /** Bild wird noch im Hintergrund geladen (Volltext ausstehend). */
+  imagePending: boolean;
   feedIconUrl: string | null;
   state: 'unread' | 'seen' | 'read';
   readLater: boolean;
   /** Relevanz aus dem KI-Ergebnis (0–100) oder null. */
   aiRelevance: number | null;
+}
+
+/** Aktueller Bildstand einzelner Einträge (Nachladen in der eingefrorenen Liste). */
+export interface EntryImage {
+  id: number;
+  imageUrl: string | null;
+  imagePending: boolean;
 }
 
 export interface EntryDetail extends Entry {

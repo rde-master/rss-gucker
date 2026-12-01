@@ -1,5 +1,12 @@
 import { and, desc, eq, inArray, lt, lte, max, ne, or, sql, type SQL } from 'drizzle-orm';
-import type { Entry, EntryCounts, EntryDetail, EntryPage, EntryState } from '@rss-gucker/shared';
+import type {
+  Entry,
+  EntryCounts,
+  EntryDetail,
+  EntryImage,
+  EntryPage,
+  EntryState,
+} from '@rss-gucker/shared';
 import type { Db } from '../db/client.js';
 import { getAiResult } from '../ai/service.js';
 import { aiResults, categories, entries, feeds } from '../db/schema.js';
@@ -39,6 +46,10 @@ function decodeCursor(cursor: string): { sortKey: number; id: number } | null {
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
+/** Ohne Bild, aber Volltext (und damit og:image) steht noch aus. */
+const isImagePending = (e: { imageId: number | null; fulltextStatus: string }) =>
+  e.imageId === null && e.fulltextStatus === 'pending';
+
 function toEntry(
   e: typeof entries.$inferSelect,
   feedTitle: string,
@@ -58,6 +69,7 @@ function toEntry(
     fetchedAt: e.fetchedAt.toISOString(),
     summaryText: e.summaryText,
     imageUrl: imagePath(e.imageId),
+    imagePending: isImagePending(e),
     feedIconUrl: imagePath(feedIconId),
     state: e.state,
     readLater: e.readLater,
@@ -166,6 +178,21 @@ export function loadEntries(db: Db, userId: number, ids: number[]): Entry[] {
     rows.map((r) => [r.entry.id, toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId, r.ai)]),
   );
   return ids.map((id) => byId.get(id)).filter((e): e is Entry => !!e);
+}
+
+/** Aktuellen Bildstand für einzelne Einträge des Nutzers liefern. */
+export function entryImages(db: Db, userId: number, ids: number[]): EntryImage[] {
+  if (ids.length === 0) return [];
+  return db
+    .select({
+      id: entries.id,
+      imageId: entries.imageId,
+      fulltextStatus: entries.fulltextStatus,
+    })
+    .from(entries)
+    .where(and(eq(entries.userId, userId), inArray(entries.id, ids)))
+    .all()
+    .map((e) => ({ id: e.id, imageUrl: imagePath(e.imageId), imagePending: isImagePending(e) }));
 }
 
 /** „Später lesen“ setzen oder aufheben. Solche Einträge sind von der Löschung ausgenommen. */

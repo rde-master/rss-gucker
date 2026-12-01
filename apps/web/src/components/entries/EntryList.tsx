@@ -12,6 +12,7 @@ import {
   type ListParams,
 } from '../../lib/entries';
 import { keys, useCategories, useEntryCounts, useMe, useUpdateSettings } from '../../lib/queries';
+import { useImageRefresh } from '../../lib/useImageRefresh';
 import { useConfirm } from '../ConfirmDialog';
 import { Button, EmptyState, ErrorText, LoadError, Spinner } from '../ui';
 import { EntryCard } from './EntryCard';
@@ -135,6 +136,7 @@ export function EntryList(props: EntryListProps) {
       .filter((e) => !seen.has(e.id) && seen.add(e.id));
   }, [query.data]);
   const snapshotId = query.data?.pages[0]?.snapshotId ?? 0;
+  useImageRefresh(items, queryKey);
 
   const categoryById = useMemo(
     () => new Map((categories.data ?? []).map((c) => [c.id, c])),

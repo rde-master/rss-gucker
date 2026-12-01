@@ -13,6 +13,7 @@ import { recordEvent } from '../events/record.js';
 import { idParamSchema, parse } from '../lib/validate.js';
 import {
   countUnread,
+  entryImages,
   getEntry,
   listEntries,
   markAllRead,
@@ -37,6 +38,14 @@ const querySchema = z.object({
   view: z.enum(entryViews).optional(),
 });
 
+const imagesQuerySchema = z.object({
+  ids: z
+    .string()
+    .max(2000)
+    .transform((v) => [...new Set(v.split(',').map(Number))])
+    .pipe(z.array(z.number().int().positive()).min(1).max(200)),
+});
+
 export const entryRoutes: FastifyPluginAsync<{ ctx: AppContext }> = async (app, { ctx }) => {
   const { db } = ctx;
   app.addHook('preHandler', requireUser);
@@ -48,6 +57,11 @@ export const entryRoutes: FastifyPluginAsync<{ ctx: AppContext }> = async (app, 
       recordEvent(db, { userId: user.id, type: 'view.opened', meta: { view: q.view } });
     }
     return listEntries(db, user.id, q);
+  });
+
+  app.get('/images', async (request) => {
+    const { ids } = parse(imagesQuerySchema, request.query);
+    return { items: entryImages(db, currentUser(request).id, ids) };
   });
 
   app.get('/counts', async (request) => countUnread(db, currentUser(request).id));

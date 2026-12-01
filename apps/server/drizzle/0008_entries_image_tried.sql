@@ -1,0 +1,1 @@
+ALTER TABLE `entries` ADD `image_tried` integer DEFAULT false NOT NULL;

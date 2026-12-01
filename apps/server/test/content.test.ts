@@ -184,6 +184,72 @@ describe('content worker, images and icons', () => {
     expect((await t.request({ method: 'GET', url: listed.imageUrl! })).statusCode).toBe(401);
   });
 
+  it('stores feed images in a fast pass before the full text and reports them via /images', async () => {
+    const kurz = entryByTitle('Kurzer Artikel');
+    const lang = entryByTitle('Langer Artikel');
+    let listed = (await api('GET', '/api/entries?state=unread')).json().items as {
+      id: number;
+      imageUrl: string | null;
+      imagePending: boolean;
+    }[];
+    expect(listed.every((e) => e.imagePending && e.imageUrl === null)).toBe(true);
+
+    expect(await worker.processImages()).toBe(1); // nur der Eintrag mit Feed-Bild
+    expect(await worker.processImages()).toBe(0); // nicht erneut versucht
+    const afterFast = entryByTitle('Kurzer Artikel');
+    expect(afterFast.imageId).not.toBeNull();
+    expect(afterFast.fulltextStatus).toBe('pending');
+
+    const ids = `${kurz.id},${lang.id},999999`;
+    let images = (await api('GET', `/api/entries/images?ids=${ids}`)).json().items;
+    expect(images).toEqual(
+      expect.arrayContaining([
+        { id: kurz.id, imageUrl: `/api/images/${afterFast.imageId}`, imagePending: false },
+        { id: lang.id, imageUrl: null, imagePending: true },
+      ]),
+    );
+    expect(images).toHaveLength(2);
+
+    // Volltext lädt das Feed-Bild nicht noch einmal und ergänzt og:image.
+    await worker.processEntries();
+    expect(entryByTitle('Kurzer Artikel').imageId).toBe(afterFast.imageId);
+    images = (await api('GET', `/api/entries/images?ids=${ids}`)).json().items;
+    expect(images.every((i: { imagePending: boolean }) => !i.imagePending)).toBe(true);
+    listed = (await api('GET', '/api/entries?state=unread')).json().items;
+    expect(listed.find((e) => e.id === lang.id)!.imageUrl).toBe(
+      `/api/images/${entryByTitle('Langer Artikel').imageId}`,
+    );
+
+    // Nur eigene Einträge, Eingaben geprüft.
+    await t.createUser('bert');
+    const b = await t.login('bert', 'nutzer-passwort-123');
+    expect((await api('GET', `/api/entries/images?ids=${ids}`, undefined, b)).json().items).toEqual(
+      [],
+    );
+    for (const bad of ['', 'abc', '1,-2', Array.from({ length: 201 }, (_, i) => i + 1).join(',')]) {
+      expect((await api('GET', `/api/entries/images?ids=${bad}`)).statusCode, bad).toBe(400);
+    }
+  });
+
+  it('falls back to og:image when the feed image fails, newest entries first', async () => {
+    const e = entryByTitle('Langer Artikel');
+    t.database.db
+      .update(entries)
+      .set({
+        imageUrl: `${server.url}/gibt-es-nicht.png`,
+        publishedAt: new Date(Date.now() + 1000),
+      })
+      .where(eq(entries.id, e.id))
+      .run();
+    expect(worker.pendingEntries(1)[0]!.id).toBe(e.id);
+    await worker.processImages();
+    expect(entryByTitle('Langer Artikel')).toMatchObject({ imageTried: true, imageId: null });
+    await worker.processEntries();
+    const done = entryByTitle('Langer Artikel');
+    expect(done.imageId).not.toBeNull();
+    expect(done.imageUrl).toBe(`${server.url}/bild.png`);
+  });
+
   it('never loads images from private addresses', async () => {
     const strict = new ContentWorker(
       t.database.db,

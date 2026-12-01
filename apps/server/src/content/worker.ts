@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Db } from '../db/client.js';
 import { entries, feeds, users } from '../db/schema.js';
@@ -12,6 +12,9 @@ import { extractArticle } from './fulltext.js';
 
 const IDLE_MS = 5_000;
 const BATCH = 12;
+const IMAGE_BATCH = 24;
+/** Neueste zuerst: Was oben in der Übersicht steht, ist zuerst fertig. */
+const NEWEST_FIRST = sql`coalesce(${entries.publishedAt}, ${entries.fetchedAt}) desc`;
 const ICON_REFRESH_MS = 7 * 86_400_000;
 
 interface PendingEntry {
@@ -21,6 +24,8 @@ interface PendingEntry {
   link: string | null;
   summaryHtml: string | null;
   imageUrl: string | null;
+  imageId?: number | null;
+  imageTried?: boolean;
 }
 
 /**
@@ -63,9 +68,57 @@ export class ContentWorker {
     await this.running;
   }
 
-  /** Ein Durchlauf: ein Stapel Einträge und einige Feed-Icons. Liefert die Zahl der Arbeiten. */
+  /**
+   * Ein Durchlauf: ein Stapel Feed-Bilder, ein Stapel Volltexte und einige
+   * Feed-Icons. Liefert die Zahl der Arbeiten.
+   */
   async runOnce(): Promise<number> {
-    return (await this.processEntries()) + (await this.processIcons());
+    return (
+      (await this.processImages()) + (await this.processEntries()) + (await this.processIcons())
+    );
+  }
+
+  /**
+   * Schneller Durchlauf vor dem Volltext: Bilder, deren Adresse schon im Feed
+   * steht, sofort zwischenspeichern. Der Volltext (eine Seite je Eintrag) dauert
+   * deutlich länger; ohne diesen Schritt fehlen die Bilder nach dem Import vieler
+   * Feeds lange.
+   */
+  async processImages(limit = IMAGE_BATCH): Promise<number> {
+    const queue = this.db
+      .select({ id: entries.id, userId: entries.userId, imageUrl: entries.imageUrl })
+      .from(entries)
+      .innerJoin(users, eq(users.id, entries.userId))
+      .where(
+        and(
+          eq(entries.fulltextStatus, 'pending'),
+          eq(entries.imageTried, false),
+          isNull(entries.imageId),
+          isNotNull(entries.imageUrl),
+          eq(users.disabled, false),
+        ),
+      )
+      .orderBy(NEWEST_FIRST, desc(entries.id))
+      .limit(limit)
+      .all();
+    const total = queue.length;
+    const worker = async () => {
+      for (let entry = queue.shift(); entry; entry = queue.shift()) {
+        let imageId: number | null = null;
+        try {
+          imageId = (await this.images.fetch(entry.userId, 'entry', entry.imageUrl!)).id;
+        } catch (error) {
+          this.log.debug({ err: error, entryId: entry.id }, 'Bild nicht übernommen');
+        }
+        this.db
+          .update(entries)
+          .set({ imageTried: true, ...(imageId ? { imageId } : {}) })
+          .where(eq(entries.id, entry.id))
+          .run();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(this.concurrency * 2, total) }, worker));
+    return total;
   }
 
   pendingEntries(limit = BATCH): PendingEntry[] {
@@ -77,11 +130,13 @@ export class ContentWorker {
         link: entries.link,
         summaryHtml: entries.summaryHtml,
         imageUrl: entries.imageUrl,
+        imageId: entries.imageId,
+        imageTried: entries.imageTried,
       })
       .from(entries)
       .innerJoin(users, eq(users.id, entries.userId))
       .where(and(eq(entries.fulltextStatus, 'pending'), eq(users.disabled, false)))
-      .orderBy(asc(entries.id))
+      .orderBy(NEWEST_FIRST, desc(entries.id))
       .limit(limit)
       .all();
   }
@@ -130,16 +185,21 @@ export class ContentWorker {
     const html = full ?? entry.summaryHtml;
     const status = !entry.link ? 'none' : full ? 'done' : 'fallback';
 
-    let imageId: number | null = null;
+    // Bild aus dem Feed (falls nicht schon im schnellen Durchlauf versucht), sonst og:image.
+    let imageId = entry.imageId ?? null;
     let imageUrl = entry.imageUrl;
-    const candidate = entry.imageUrl ?? article?.ogImage ?? null;
-    if (candidate) {
-      try {
-        const stored = await this.images.fetch(entry.userId, 'entry', candidate);
-        imageId = stored.id;
-        imageUrl = candidate;
-      } catch (error) {
-        this.log.debug({ err: error, entryId: entry.id }, 'Bild nicht übernommen');
+    if (!imageId) {
+      const candidates = new Set<string>();
+      if (entry.imageUrl && !entry.imageTried) candidates.add(entry.imageUrl);
+      if (article?.ogImage && article.ogImage !== entry.imageUrl) candidates.add(article.ogImage);
+      for (const candidate of candidates) {
+        try {
+          imageId = (await this.images.fetch(entry.userId, 'entry', candidate)).id;
+          imageUrl = candidate;
+          break;
+        } catch (error) {
+          this.log.debug({ err: error, entryId: entry.id }, 'Bild nicht übernommen');
+        }
       }
     }
 
@@ -152,6 +212,7 @@ export class ContentWorker {
         fulltextStatus: status,
         imageId,
         imageUrl,
+        imageTried: true,
       })
       .where(eq(entries.id, entry.id))
       .run();
