@@ -48,6 +48,37 @@ function UnreadBadge({ className = '' }: { className?: string }) {
   );
 }
 
+/** „Später lesen“: Anzahl vorgemerkter Artikel, davon ungelesene im Markenfarben-Badge. */
+function ReadLaterBadge() {
+  const counts = useEntryCounts();
+  const later = counts.data?.readLater;
+  if (!later?.total) return null;
+  const fmt = (n: number) => (n > 999 ? '999+' : n);
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="sr-only">
+        {later.total} Artikel, davon {later.unread} ungelesen
+      </span>
+      <span
+        aria-hidden="true"
+        title={`${later.total} vorgemerkt`}
+        className="text-[11px] leading-4 font-semibold text-stone-500 tabular-nums dark:text-stone-400"
+      >
+        {fmt(later.total)}
+      </span>
+      {later.unread > 0 && (
+        <span
+          aria-hidden="true"
+          title={`${later.unread} ungelesen`}
+          className="rounded-full bg-brand-700 px-1.5 text-[11px] leading-4 font-semibold text-white tabular-nums"
+        >
+          {fmt(later.unread)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function navClass({ isActive }: { isActive: boolean }): string {
   const base =
     'block whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-500';
@@ -118,6 +149,7 @@ export function Layout() {
                   <span className="flex items-center justify-between gap-2">
                     {item.label}
                     {item.path === '/' && <UnreadBadge />}
+                    {item.path === '/spaeter' && <ReadLaterBadge />}
                   </span>
                 </NavLink>
               </li>

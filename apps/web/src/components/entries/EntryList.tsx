@@ -180,6 +180,21 @@ export function EntryList(props: EntryListProps) {
     setOverrides((prev) => new Map(prev).set(id, { ...prev.get(id), readLater: value }));
   }, []);
 
+  /** „Später lesen“ umschalten (Taste s und Lesezeichen auf der Karte). */
+  const toggleLater = useCallback(
+    (entry: Entry) => {
+      const next = !effectiveLater(entry);
+      setEntryLater(entry.id, next);
+      setReadLater(entry.id, next)
+        .then(() => qc.invalidateQueries({ queryKey: keys.counts }))
+        .catch((error: unknown) => {
+          setEntryLater(entry.id, !next);
+          setActionError(errorMessage(error));
+        });
+    },
+    [effectiveLater, setEntryLater, qc],
+  );
+
   // ---- Gesehen-Erkennung ------------------------------------------------------
 
   const [queue] = useState(() => new SeenQueue());
@@ -390,12 +405,7 @@ export function EntryList(props: EntryListProps) {
           const entry = displayOrder[current];
           if (entry) {
             e.preventDefault();
-            const next = !effectiveLater(entry);
-            setEntryLater(entry.id, next);
-            setReadLater(entry.id, next).catch((error: unknown) => {
-              setEntryLater(entry.id, !next);
-              setActionError(errorMessage(error));
-            });
+            toggleLater(entry);
           }
           break;
         }
@@ -434,8 +444,7 @@ export function EntryList(props: EntryListProps) {
     changeViewMode,
     refresh,
     navigate,
-    effectiveLater,
-    setEntryLater,
+    toggleLater,
   ]);
 
   // ---- Darstellung --------------------------------------------------------------
@@ -575,6 +584,7 @@ export function EntryList(props: EntryListProps) {
                       readLater={effectiveLater(entry)}
                       selected={index === selected}
                       onOpen={() => openAt(index)}
+                      onToggleReadLater={() => toggleLater(entry)}
                     />
                   );
                 })}

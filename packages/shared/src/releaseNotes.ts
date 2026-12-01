@@ -18,6 +18,21 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: '1.2.0',
+    date: '2026-12-01',
+    title: 'Später lesen direkt auf der Karte',
+    items: [
+      {
+        kind: 'neu',
+        text: 'Jede Karte in Liste und Kacheln hat ein Lesezeichen: Ein Klick merkt den Artikel für „Später lesen“ vor, ohne ihn zu öffnen.',
+      },
+      {
+        kind: 'neu',
+        text: 'In der Seitenleiste steht bei „Später lesen“, wie viele Artikel vorgemerkt sind und wie viele davon noch ungelesen sind.',
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-01',
     title: 'Was ist neu?',

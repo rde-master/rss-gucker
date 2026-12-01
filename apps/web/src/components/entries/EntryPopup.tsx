@@ -11,6 +11,7 @@ import {
   setReadLater,
 } from '../../lib/entries';
 import { formatDateTime } from '../../lib/format';
+import { keys } from '../../lib/queries';
 import { Button, ErrorText, Spinner } from '../ui';
 import { AiBadge } from './AiBadge';
 import { BookmarkIcon } from './EntryCard';
@@ -103,6 +104,7 @@ export function EntryPopup({
     onSuccess: (entry) => {
       qc.setQueryData(['entry', entry.id], entry);
       onReadLaterChange?.(entry.id, entry.readLater);
+      void qc.invalidateQueries({ queryKey: keys.counts });
     },
   });
 

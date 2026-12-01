@@ -13,6 +13,8 @@ export interface EntryCardProps {
   readLater: boolean;
   selected: boolean;
   onOpen: () => void;
+  /** Lesezeichen auf der Karte; ohne Handler wird nur der Zustand angezeigt. */
+  onToggleReadLater?: () => void;
   /** Meldet das DOM-Element an (Gesehen-Erkennung, Fokus); stabil halten. */
   register: (id: number, el: HTMLElement | null) => void;
 }
@@ -60,6 +62,7 @@ export function EntryCard({
   readLater,
   selected,
   onOpen,
+  onToggleReadLater,
   register,
 }: EntryCardProps) {
   const id = entry.id;
@@ -86,11 +89,35 @@ export function EntryCard({
       />
       <span className="min-w-0 flex-1 truncate font-medium">{entry.feedTitle}</span>
       {entry.aiRelevance !== null && <AiBadge relevance={entry.aiRelevance} />}
-      {readLater && (
-        <BookmarkIcon
-          className="size-4 shrink-0 text-brand-600 dark:text-brand-500"
-          label="Später lesen"
-        />
+      {onToggleReadLater ? (
+        <button
+          type="button"
+          aria-pressed={readLater}
+          aria-label="Später lesen"
+          title={readLater ? 'Vorgemerkt – erneut klicken zum Aufheben (s)' : 'Später lesen (s)'}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleReadLater();
+          }}
+          // Enter/Leertaste nicht an die Karte weiterreichen (sonst öffnet das Popup).
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+          }}
+          className={`-my-2 -mr-1 shrink-0 rounded-md p-2 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:bg-stone-800 ${
+            readLater
+              ? 'text-brand-600 dark:text-brand-500'
+              : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+          }`}
+        >
+          <BookmarkIcon className="size-4" filled={readLater} />
+        </button>
+      ) : (
+        readLater && (
+          <BookmarkIcon
+            className="size-4 shrink-0 text-brand-600 dark:text-brand-500"
+            label="Später lesen"
+          />
+        )
       )}
       <Meta entry={entry} />
     </div>

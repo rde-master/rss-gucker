@@ -311,6 +311,8 @@ export interface EntryPage {
 export interface EntryCounts {
   unread: number;
   byCategory: Record<number, number>;
+  /** „Später lesen“: alle vorgemerkten Einträge und davon ungelesene. */
+  readLater: { total: number; unread: number };
 }
 
 export const entryStates = ['unread', 'seen', 'read'] as const;
