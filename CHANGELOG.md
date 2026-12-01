@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/rde-master/rss-gucker/compare/v1.0.0...v1.0.1) (2026-12-01)
+
+### Bug Fixes
+
+* **server:** store feed images before full text, newest entries first ([78b9505](https://github.com/rde-master/rss-gucker/commit/78b95054de60fa2bcb26a679372c687df0a39e82))
+* **web:** show entry images that arrive after the list was loaded ([b01feac](https://github.com/rde-master/rss-gucker/commit/b01feac87fac03a947bf28f8a5e4aad11bd8cb7b))
+
 ## [1.0.0](https://github.com/rde-master/rss-gucker/compare/v0.7.0...v1.0.0) (2026-12-01)
 
 ### ⚠ BREAKING CHANGES
