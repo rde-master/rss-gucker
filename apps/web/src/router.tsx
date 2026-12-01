@@ -6,7 +6,9 @@ import { RequireAuth } from './components/RequireAuth';
 import { navItems } from './lib/navigation';
 import { LoginPage } from './pages/LoginPage';
 import { OverviewPage } from './pages/OverviewPage';
+import { LaterPage } from './pages/LaterPage';
 import { ReadPage } from './pages/ReadPage';
+import { SearchPage } from './pages/SearchPage';
 import { SeenPage } from './pages/SeenPage';
 import { AccountPage } from './pages/verwaltung/AccountPage';
 import { CategoriesPage } from './pages/verwaltung/CategoriesPage';
@@ -15,7 +17,7 @@ import { SettingsPage } from './pages/verwaltung/SettingsPage';
 import { UsersPage } from './pages/verwaltung/UsersPage';
 import { VerwaltungLayout } from './pages/verwaltung/VerwaltungLayout';
 
-const realPages = new Set(['/', '/gesehen', '/gelesen', '/verwaltung']);
+const realPages = new Set(['/', '/gesehen', '/gelesen', '/spaeter', '/suche', '/verwaltung']);
 const placeholders = navItems.filter((item) => !realPages.has(item.path));
 
 export const router = createBrowserRouter([
@@ -30,6 +32,8 @@ export const router = createBrowserRouter([
           { index: true, element: <OverviewPage /> },
           { path: 'gesehen', element: <SeenPage /> },
           { path: 'gelesen', element: <ReadPage /> },
+          { path: 'spaeter', element: <LaterPage /> },
+          { path: 'suche', element: <SearchPage /> },
           ...placeholders.map((item) => ({
             path: item.path.slice(1),
             element: <PlaceholderPage item={item} />,

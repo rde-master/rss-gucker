@@ -1,21 +1,26 @@
-import type { EntryDetail, EntryPage, EntryState, EntryView } from '@rss-gucker/shared';
+import type {
+  EntryDetail,
+  EntryPage,
+  EntryState,
+  EntryView,
+  SearchResult,
+} from '@rss-gucker/shared';
 import { api } from './api';
 
 export interface ListParams {
-  state: EntryState;
-  sort: 'published' | 'seen' | 'read';
+  /** Zustand der Liste; bei „Später lesen“ nicht gesetzt (dort gilt readLater). */
+  state?: EntryState;
+  readLater?: boolean;
+  sort: 'published' | 'seen' | 'read' | 'later';
   view: EntryView;
 }
 
 export const PAGE_SIZE = 60;
 
 export function fetchEntryPage(params: ListParams, cursor: string | null): Promise<EntryPage> {
-  const q = new URLSearchParams({
-    state: params.state,
-    sort: params.sort,
-    view: params.view,
-    limit: String(PAGE_SIZE),
-  });
+  const q = new URLSearchParams({ sort: params.sort, view: params.view, limit: String(PAGE_SIZE) });
+  if (params.state) q.set('state', params.state);
+  if (params.readLater !== undefined) q.set('readLater', String(params.readLater));
   if (cursor) q.set('cursor', cursor);
   return api<EntryPage>('GET', `/entries?${q.toString()}`);
 }
@@ -23,6 +28,8 @@ export function fetchEntryPage(params: ListParams, cursor: string | null): Promi
 export const fetchEntry = (id: number) => api<EntryDetail>('GET', `/entries/${id}`);
 export const markRead = (id: number) => api<EntryDetail>('POST', `/entries/${id}/read`);
 export const markUnread = (id: number) => api<EntryDetail>('POST', `/entries/${id}/unread`);
+export const setReadLater = (id: number, value: boolean) =>
+  api<EntryDetail>('POST', `/entries/${id}/read-later`, { value });
 export const recordExternalOpen = (id: number) => api<void>('POST', `/entries/${id}/external`);
 export const markAllRead = (maxId: number, categoryId?: number) =>
   api<{ updated: number }>('POST', '/entries/mark-all-read', {
@@ -67,4 +74,27 @@ export class SeenQueue {
       }
     }
   }
+}
+
+export interface SearchParams {
+  q: string;
+  categoryId?: number | undefined;
+  feedId?: number | undefined;
+  state?: 'unread' | 'seen' | 'read' | 'later' | undefined;
+  sort: 'relevance' | 'date';
+}
+
+export const SEARCH_PAGE_SIZE = 30;
+
+export function searchEntries(params: SearchParams, offset: number): Promise<SearchResult> {
+  const q = new URLSearchParams({
+    q: params.q,
+    sort: params.sort,
+    limit: String(SEARCH_PAGE_SIZE),
+    offset: String(offset),
+  });
+  if (params.categoryId) q.set('categoryId', String(params.categoryId));
+  if (params.feedId) q.set('feedId', String(params.feedId));
+  if (params.state) q.set('state', params.state);
+  return api<SearchResult>('GET', `/search?${q.toString()}`);
 }

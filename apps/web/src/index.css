@@ -24,8 +24,13 @@ body {
 .entry-content {
   @apply max-w-none text-[1.0625rem] leading-relaxed text-stone-800 dark:text-stone-200;
 }
-.entry-content > * + * {
-  @apply mt-4;
+/* Readability verpackt den Inhalt in div/section – Abstände daher nicht nur für direkte Kinder. */
+.entry-content :is(p, ul, ol, blockquote, pre, table, hr, figure) {
+  @apply my-4;
+}
+.entry-content > :first-child,
+.entry-content > :first-child > :first-child {
+  @apply mt-0;
 }
 .entry-content h1,
 .entry-content h2,

@@ -3,11 +3,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { errorMessage } from '../../lib/api';
-import { fetchEntry, markRead, markUnread, recordExternalOpen } from '../../lib/entries';
+import {
+  fetchEntry,
+  markRead,
+  markUnread,
+  recordExternalOpen,
+  setReadLater,
+} from '../../lib/entries';
 import { formatDateTime } from '../../lib/format';
 import { Button, ErrorText, Spinner } from '../ui';
+import { BookmarkIcon } from './EntryCard';
 
-/** Entfernt eingebettete Medien: Bilder kommen nur aus dem eigenen Zwischenspeicher (Phase 4). */
+/** Entfernt eingebettete Medien: angezeigt wird nur das Eintragsbild aus dem eigenen Zwischenspeicher. */
 function prepareHtml(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   doc
@@ -26,6 +33,7 @@ export interface EntryPopupProps {
   /** Nach dem tatsächlichen Schließen des Dialogs (Fokus kann gesetzt werden). */
   onClosed?: () => void;
   onStateChange: (id: number, state: EntryState) => void;
+  onReadLaterChange?: (id: number, value: boolean) => void;
 }
 
 function ChevronIcon({ dir }: { dir: 'left' | 'right' }) {
@@ -56,6 +64,7 @@ export function EntryPopup({
   onClose,
   onClosed,
   onStateChange,
+  onReadLaterChange,
 }: EntryPopupProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -85,6 +94,14 @@ export function EntryPopup({
     onSuccess: (entry) => {
       qc.setQueryData(['entry', entry.id], entry);
       onStateChange(entry.id, 'unread');
+    },
+  });
+
+  const later = useMutation({
+    mutationFn: ({ id, value }: { id: number; value: boolean }) => setReadLater(id, value),
+    onSuccess: (entry) => {
+      qc.setQueryData(['entry', entry.id], entry);
+      onReadLaterChange?.(entry.id, entry.readLater);
     },
   });
 
@@ -134,6 +151,9 @@ export function EntryPopup({
     } else if (e.key === 'u' && entry) {
       e.preventDefault();
       unread.mutate(entry.id);
+    } else if (e.key === 's' && entry) {
+      e.preventDefault();
+      later.mutate({ id: entry.id, value: !entry.readLater });
     }
   };
 
@@ -170,6 +190,13 @@ export function EntryPopup({
               <div className="p-6">
                 <ErrorText>{errorMessage(detail.error)}</ErrorText>
               </div>
+            )}
+            {entry?.imageUrl && (
+              <img
+                src={entry.imageUrl}
+                alt=""
+                className="max-h-80 w-full bg-stone-100 object-cover dark:bg-stone-800"
+              />
             )}
             {entry && (
               <article className="px-6 pt-6 pb-8 sm:px-10">
@@ -208,6 +235,17 @@ export function EntryPopup({
                     </dd>
                   </div>
                 </dl>
+                {entry.fulltextStatus === 'fallback' && entry.link && (
+                  <p className="mt-4 rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-600 dark:bg-stone-800 dark:text-stone-400">
+                    Nur der Anriss aus dem Feed – den vollständigen Artikel gibt es über „Extern
+                    lesen“.
+                  </p>
+                )}
+                {entry.fulltextStatus === 'pending' && (
+                  <p className="mt-4 text-sm text-stone-500">
+                    Der vollständige Text wird gerade geladen …
+                  </p>
+                )}
                 {html ? (
                   <div className="entry-content mt-6" dangerouslySetInnerHTML={{ __html: html }} />
                 ) : (
@@ -242,6 +280,18 @@ export function EntryPopup({
               <ChevronIcon dir="right" />
             </Button>
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              {entry && (
+                <Button
+                  size="sm"
+                  onClick={() => later.mutate({ id: entry.id, value: !entry.readLater })}
+                  busy={later.isPending}
+                  aria-pressed={entry.readLater}
+                  title="Später lesen (s)"
+                >
+                  <BookmarkIcon className="size-4" filled={entry.readLater} />
+                  {entry.readLater ? 'Vorgemerkt' : 'Später lesen'}
+                </Button>
+              )}
               {entry?.state !== 'unread' && (
                 <Button
                   size="sm"
