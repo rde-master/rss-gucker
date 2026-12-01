@@ -1,9 +1,34 @@
 import { useQuery } from '@tanstack/react-query';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useNavigate } from 'react-router';
 import { fetchHealth } from '../lib/api';
 import { navItems } from '../lib/navigation';
+import { useLogout, useMe } from '../lib/queries';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
+
+function UserMenu() {
+  const me = useMe();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  if (!me.data) return null;
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <span className="hidden text-stone-600 sm:inline dark:text-stone-400">
+        {me.data.username}
+        {me.data.role === 'admin' && <span className="ml-1 text-xs text-stone-400">(Admin)</span>}
+      </span>
+      <button
+        type="button"
+        onClick={() =>
+          logout.mutate(undefined, { onSettled: () => navigate('/anmelden', { replace: true }) })
+        }
+        className="rounded-md px-2 py-1 font-medium text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+      >
+        Abmelden
+      </button>
+    </div>
+  );
+}
 
 function navClass({ isActive }: { isActive: boolean }): string {
   const base =
@@ -24,8 +49,8 @@ export function Layout() {
             <Logo className="size-8" />
             <span className="text-lg font-semibold tracking-tight">RSS Gucker</span>
           </NavLink>
-          <div className="md:hidden">
-            <ThemeToggle />
+          <div className="flex items-center gap-2 md:hidden">
+            <UserMenu />
           </div>
         </div>
         <nav aria-label="Hauptnavigation" className="overflow-x-auto px-2 pb-2 md:flex-1 md:px-3">
@@ -49,8 +74,9 @@ export function Layout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 hidden items-center justify-end border-b border-stone-200 bg-stone-50/80 px-6 py-3 backdrop-blur md:flex dark:border-stone-800 dark:bg-stone-950/80">
+        <header className="sticky top-0 z-10 hidden items-center justify-end gap-4 border-b border-stone-200 bg-stone-50/80 px-6 py-3 backdrop-blur md:flex dark:border-stone-800 dark:bg-stone-950/80">
           <ThemeToggle />
+          <UserMenu />
         </header>
         <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
           <Outlet />
