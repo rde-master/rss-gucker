@@ -1,21 +1,49 @@
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import fastifyStatic from '@fastify/static';
+import type { ApiErrorBody } from '@rss-gucker/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { auth } from './auth/plugin.js';
+import { authRoutes } from './auth/routes.js';
+import { categoryRoutes } from './categories/routes.js';
 import type { AppConfig } from './config.js';
+import type { AppContext } from './context.js';
 import type { DatabaseHandle } from './db/client.js';
+import { entryRoutes } from './entries/routes.js';
+import { feedRoutes } from './feeds/routes.js';
+import { Scheduler } from './feeds/scheduler.js';
+import { FeedService } from './feeds/service.js';
+import { AppError } from './lib/errors.js';
+import { ValidationError } from './lib/validate.js';
+import { HttpClient } from './net/http-client.js';
 import { healthRoutes } from './routes/health.js';
+import { settingsRoutes } from './settings/routes.js';
+import { userRoutes } from './users/routes.js';
 
 const DEFAULT_WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
 export interface BuildAppOptions {
   config: AppConfig;
   database: DatabaseHandle;
+  /** Eigener HTTP-Client (Tests); Standard: abgesicherter Client nur für öffentliche Adressen. */
+  http?: HttpClient;
 }
 
-export async function buildApp({ config, database }: BuildAppOptions): Promise<FastifyInstance> {
+declare module 'fastify' {
+  interface FastifyInstance {
+    ctx: AppContext;
+    scheduler: Scheduler;
+  }
+}
+
+export async function buildApp({
+  config,
+  database,
+  http,
+}: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: config.logLevel,
@@ -45,9 +73,58 @@ export async function buildApp({ config, database }: BuildAppOptions): Promise<F
     crossOriginEmbedderPolicy: false,
   });
 
-  await app.register(healthRoutes, { prefix: '/api', database, version: config.version });
+  const httpClient =
+    http ??
+    new HttpClient({
+      timeoutMs: config.fetch.timeoutMs,
+      maxBytes: config.fetch.maxBytes,
+      userAgent: `RSS-Gucker/${config.version} (+https://github.com/rde-master/rss-gucker)`,
+    });
+  const ctx: AppContext = {
+    config,
+    database,
+    db: database.db,
+    http: httpClient,
+    feeds: new FeedService(database.db, httpClient),
+  };
+  app.decorate('ctx', ctx);
 
-  const webDist = config.webDistDir ?? DEFAULT_WEB_DIST;
+  const scheduler = new Scheduler(ctx.db, httpClient, app.log, config.fetch.concurrency);
+  app.decorate('scheduler', scheduler);
+  if (config.schedulerEnabled) app.addHook('onReady', async () => scheduler.start());
+  app.addHook('onClose', async () => {
+    await scheduler.stop();
+    if (!http) await httpClient.close();
+  });
+
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof AppError) {
+      const body: ApiErrorBody = {
+        error: error.message,
+        ...(error.code ? { code: error.code } : {}),
+      };
+      if (error instanceof ValidationError) body.details = error.details;
+      return reply.code(error.statusCode).send(body);
+    }
+    const status = (error as { statusCode?: number }).statusCode;
+    if (status && status >= 400 && status < 500) {
+      return reply.code(status).send({ error: 'Ungültige Anfrage', code: 'bad_request' });
+    }
+    request.log.error({ err: error }, 'Unerwarteter Fehler');
+    return reply.code(500).send({ error: 'Interner Fehler', code: 'internal' });
+  });
+
+  await app.register(cookie);
+  await app.register(auth, { ctx });
+  await app.register(healthRoutes, { prefix: '/api', database, version: config.version });
+  await app.register(authRoutes, { prefix: '/api/auth', ctx });
+  await app.register(userRoutes, { prefix: '/api/admin/users', ctx });
+  await app.register(settingsRoutes, { prefix: '/api/settings', ctx });
+  await app.register(categoryRoutes, { prefix: '/api/categories', ctx });
+  await app.register(feedRoutes, { prefix: '/api/feeds', ctx });
+  await app.register(entryRoutes, { prefix: '/api/entries', ctx });
+
+  const webDist = config.webDistDir ? resolve(config.webDistDir) : DEFAULT_WEB_DIST;
   const hasWeb = existsSync(join(webDist, 'index.html'));
   if (hasWeb) {
     await app.register(fastifyStatic, {

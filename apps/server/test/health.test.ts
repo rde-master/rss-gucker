@@ -27,6 +27,7 @@ describe('server', () => {
     const config = loadConfig({
       DATA_DIR: temp.dir,
       LOG_LEVEL: 'silent',
+      SCHEDULER_ENABLED: 'false',
       APP_VERSION: '1.2.3',
       ...(webDistDir ? { WEB_DIST_DIR: webDistDir } : { WEB_DIST_DIR: join(temp.dir, 'none') }),
     });
