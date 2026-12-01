@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.1](https://github.com/rde-master/rss-gucker/compare/v0.3.0...v0.3.1) (2026-12-01)
+
+### Bug Fixes
+
+* **server:** default the first admin's username to admin ([9f130e8](https://github.com/rde-master/rss-gucker/commit/9f130e8bfcf0ce5c737552e9637c016faeb30980))
+
 ## [0.3.0](https://github.com/rde-master/rss-gucker/compare/v0.2.0...v0.3.0) (2026-12-01)
 
 ### Features
