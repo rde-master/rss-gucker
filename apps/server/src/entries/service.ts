@@ -186,12 +186,22 @@ export function setReadLater(
 }
 
 /** Ungelesen → gesehen (nur ungelesene; gelesene werden nicht zurückgestuft). */
-export function markSeen(db: Db, userId: number, ids: number[], now = new Date()): number {
-  return db
+export function markSeen(
+  db: Db,
+  userId: number,
+  ids: number[],
+  now = new Date(),
+): Map<number, number> {
+  const rows = db
     .update(entries)
     .set({ state: 'seen', seenAt: now })
     .where(and(eq(entries.userId, userId), eq(entries.state, 'unread'), inArray(entries.id, ids)))
-    .run().changes;
+    .returning({ feedId: entries.feedId })
+    .all();
+  // Anzahl je Feed (für die Statistik)
+  const byFeed = new Map<number, number>();
+  rows.forEach((r) => byFeed.set(r.feedId, (byFeed.get(r.feedId) ?? 0) + 1));
+  return byFeed;
 }
 
 /** Popup geöffnet: Eintrag gilt als gelesen. Liefert, ob sich der Zustand geändert hat. */

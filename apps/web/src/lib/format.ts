@@ -23,3 +23,5 @@ export function formatInterval(minutes: number): string {
 }
 
 export const intervalOptions = [5, 10, 15, 30, 60, 120, 180, 360, 720, 1440];
+
+export const percent = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)} %`);

@@ -13,8 +13,44 @@ import {
 import { errorMessage } from '../../lib/api';
 import { formatDateTime, formatInterval, formatRelative } from '../../lib/format';
 import { useCategories, useFeedMutations, useFeeds } from '../../lib/queries';
+import { useNow } from '../../lib/useNow';
 import { FeedIcon } from '../../components/entries/FeedIcon';
 import { AddFeedDialog, EditFeedDialog } from './FeedDialogs';
+
+const STALE_DAYS = 14;
+
+/** Fehlerquote der letzten 7 Tage und Hinweis, wenn lange nichts Neues kam. */
+function FeedHealthBadges({ feed }: { feed: Feed }) {
+  const { runs7d, errors7d, lastNewEntryAt } = feed.health;
+  const rate = runs7d ? errors7d / runs7d : 0;
+  const now = useNow();
+  const stale =
+    !lastNewEntryAt || now - new Date(lastNewEntryAt).getTime() > STALE_DAYS * 86_400_000;
+  return (
+    <>
+      {runs7d > 0 && errors7d > 0 && (
+        <Badge
+          tone={rate >= 0.2 ? 'red' : 'amber'}
+          title={`${errors7d} von ${runs7d} Abrufen in 7 Tagen fehlgeschlagen`}
+        >
+          {Math.round(rate * 100)} % Fehler (7 Tage)
+        </Badge>
+      )}
+      {stale && !feed.paused && (
+        <Badge
+          tone="amber"
+          title={
+            lastNewEntryAt ? `Letzter neuer Eintrag ${formatDateTime(lastNewEntryAt)}` : undefined
+          }
+        >
+          {lastNewEntryAt
+            ? `Seit ${formatRelative(lastNewEntryAt).replace('vor ', '')} nichts Neues`
+            : 'Noch keine Einträge'}
+        </Badge>
+      )}
+    </>
+  );
+}
 
 function FeedStatus({ feed }: { feed: Feed }) {
   if (feed.paused) return <Badge tone="neutral">Pausiert</Badge>;
@@ -112,6 +148,7 @@ export function FeedsPage() {
                       />
                       <span className="font-medium">{feed.title}</span>
                       <FeedStatus feed={feed} />
+                      <FeedHealthBadges feed={feed} />
                     </div>
                     <p className="truncate text-xs text-stone-500 dark:text-stone-400">
                       {feed.url}

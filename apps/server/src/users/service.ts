@@ -9,7 +9,7 @@ import {
 import { hashPassword } from '../auth/passwords.js';
 import { deleteUserSessions } from '../auth/sessions.js';
 import type { Db } from '../db/client.js';
-import { categories, feeds, settings, users } from '../db/schema.js';
+import { categories, feeds, settings, statsDaily, users } from '../db/schema.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 
 export function findUserByName(db: Db, username: string) {
@@ -143,5 +143,6 @@ export function deleteUser(db: Db, id: number): void {
     // Feeds zuerst: Kategorien sind gegen das Löschen mit Feeds geschützt.
     tx.delete(feeds).where(eq(feeds.userId, id)).run();
     tx.delete(users).where(eq(users.id, id)).run();
+    tx.delete(statsDaily).where(eq(statsDaily.userId, id)).run();
   });
 }

@@ -191,6 +191,8 @@ export interface Feed {
   entryCount: number;
   /** Zwischengespeichertes Feed-Icon (eigene Adresse) oder null. */
   iconUrl: string | null;
+  /** Abrufe und Fehler der letzten 7 Tage, letzter neuer Eintrag. */
+  health: { runs7d: number; errors7d: number; lastNewEntryAt: string | null };
   createdAt: string;
 }
 

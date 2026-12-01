@@ -73,7 +73,9 @@ docs/           Dokumentation (Deutsch)
 - **Widget-Token** gilt nur für `GET /api/widget/:id`. Neue Endpunkte dürfen es nie akzeptieren.
 - **Optimistische Schalter**: `onMutate` von TanStack Query läuft asynchron – kontrollierte Checkboxen brauchen zusätzlich lokalen Zustand, sonst springen sie kurz zurück.
 - **Shell-Falle**: `pkill -f` mit einem Muster, das in der eigenen Befehlszeile steht, beendet die eigene Shell (z. B. `pkill -f "test/e2e-serve[r].ts"` verwenden).
-- **Ereignisse** für die Statistik mit `recordEvent()`; Typen in `eventTypes` (`packages/shared`).
+- **Ereignisse** für die Statistik mit `recordEvent()`; Typen in `eventTypes` (`packages/shared`). Ereignisse zu Einträgen tragen `feedId`, sonst fehlen sie in den Feed-Ranglisten. Neue Ereignistypen brauchen einen Eintrag in `MAPPINGS` (`stats/aggregate.ts`).
+- **Statistik**: Einträge nie direkt löschen – vorher `recordOutcomes()` (macht `runCleanup()` und `FeedService.remove()`), sonst geht die Lesequote verloren.
+- **Diagramme**: Farben als CSS-Variablen `--chart-*`/`--heat-*` in `index.css`, hell und dunkel getrennt; geprüft mit dem Palette-Validator des dataviz-Skills.
 
 ## Versionen und Releases
 

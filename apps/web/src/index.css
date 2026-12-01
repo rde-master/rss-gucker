@@ -80,3 +80,37 @@ body {
 .entry-content hr {
   @apply border-stone-200 dark:border-stone-800;
 }
+
+/* Diagrammfarben (validiert: Blau/Orange/Aqua, hell und dunkel getrennt gestuft) */
+:root {
+  --chart-read: #257de0;
+  --chart-fetched: #f47230;
+  --chart-seen: #00b894;
+  --chart-unseen: #d6d3d1;
+  --chart-grid: #e7e5e4;
+  --chart-axis: #78716c;
+  --chart-bar: #257de0;
+  --heat-0: #f5f5f4;
+  --heat-1: #cce3fd;
+  --heat-2: #9dc8f7;
+  --heat-3: #6aabf1;
+  --heat-4: #338ced;
+  --heat-5: #2370cd;
+  --heat-6: #0f4a96;
+}
+html.dark {
+  --chart-read: #338ced;
+  --chart-fetched: #e76624;
+  --chart-seen: #00a888;
+  --chart-unseen: #44403c;
+  --chart-grid: #292524;
+  --chart-axis: #a8a29e;
+  --chart-bar: #338ced;
+  --heat-0: #292524;
+  --heat-1: #0e3d7e;
+  --heat-2: #1757ac;
+  --heat-3: #2370cd;
+  --heat-4: #338ced;
+  --heat-5: #6aabf1;
+  --heat-6: #b6d5f8;
+}

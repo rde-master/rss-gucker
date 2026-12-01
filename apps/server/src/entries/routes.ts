@@ -55,8 +55,12 @@ export const entryRoutes: FastifyPluginAsync<{ ctx: AppContext }> = async (app, 
   app.post('/seen', async (request) => {
     const user = currentUser(request);
     const { ids } = parse(markSeenRequestSchema, request.body);
-    const updated = markSeen(db, user.id, [...new Set(ids)]);
-    if (updated > 0) recordEvent(db, { userId: user.id, type: 'entry.seen', value: updated });
+    const byFeed = markSeen(db, user.id, [...new Set(ids)]);
+    let updated = 0;
+    for (const [feedId, n] of byFeed) {
+      updated += n;
+      recordEvent(db, { userId: user.id, type: 'entry.seen', feedId, value: n });
+    }
     return { updated };
   });
 
@@ -83,39 +87,51 @@ export const entryRoutes: FastifyPluginAsync<{ ctx: AppContext }> = async (app, 
   app.post('/:id/read', async (request) => {
     const user = currentUser(request);
     const { id } = parse(idParamSchema, request.params);
-    if (markRead(db, user.id, id))
-      recordEvent(db, { userId: user.id, type: 'entry.read', entryId: id });
-    return getEntry(db, user.id, id);
+    const changed = markRead(db, user.id, id);
+    const entry = getEntry(db, user.id, id);
+    if (changed)
+      recordEvent(db, { userId: user.id, type: 'entry.read', entryId: id, feedId: entry.feedId });
+    return entry;
   });
 
   app.post('/:id/unread', async (request) => {
     const user = currentUser(request);
     const { id } = parse(idParamSchema, request.params);
-    if (markUnread(db, user.id, id))
-      recordEvent(db, { userId: user.id, type: 'entry.unread', entryId: id });
-    return getEntry(db, user.id, id);
+    const changed = markUnread(db, user.id, id);
+    const entry = getEntry(db, user.id, id);
+    if (changed)
+      recordEvent(db, { userId: user.id, type: 'entry.unread', entryId: id, feedId: entry.feedId });
+    return entry;
   });
 
   app.post('/:id/read-later', async (request) => {
     const user = currentUser(request);
     const { id } = parse(idParamSchema, request.params);
     const { value } = parse(readLaterRequestSchema, request.body);
-    if (setReadLater(db, user.id, id, value)) {
+    const changed = setReadLater(db, user.id, id, value);
+    const entry = getEntry(db, user.id, id);
+    if (changed) {
       recordEvent(db, {
         userId: user.id,
         type: 'entry.read_later',
         entryId: id,
+        feedId: entry.feedId,
         value: value ? 1 : 0,
       });
     }
-    return getEntry(db, user.id, id);
+    return entry;
   });
 
   app.post('/:id/external', async (request, reply) => {
     const user = currentUser(request);
     const { id } = parse(idParamSchema, request.params);
-    getEntry(db, user.id, id);
-    recordEvent(db, { userId: user.id, type: 'entry.external_open', entryId: id });
+    const entry = getEntry(db, user.id, id);
+    recordEvent(db, {
+      userId: user.id,
+      type: 'entry.external_open',
+      entryId: id,
+      feedId: entry.feedId,
+    });
     return reply.code(204).send();
   });
 };

@@ -10,6 +10,7 @@ import { OverviewPage } from './pages/OverviewPage';
 import { LaterPage } from './pages/LaterPage';
 import { ReadPage } from './pages/ReadPage';
 import { SearchPage } from './pages/SearchPage';
+import { StatsPage } from './pages/StatsPage';
 import { SeenPage } from './pages/SeenPage';
 import { AccountPage } from './pages/verwaltung/AccountPage';
 import { ApiPage } from './pages/verwaltung/ApiPage';
@@ -21,7 +22,15 @@ import { UsersPage } from './pages/verwaltung/UsersPage';
 import { VerwaltungLayout } from './pages/verwaltung/VerwaltungLayout';
 import { WidgetsPage } from './pages/verwaltung/WidgetsPage';
 
-const realPages = new Set(['/', '/gesehen', '/gelesen', '/spaeter', '/suche', '/verwaltung']);
+const realPages = new Set([
+  '/',
+  '/gesehen',
+  '/gelesen',
+  '/spaeter',
+  '/suche',
+  '/statistik',
+  '/verwaltung',
+]);
 const placeholders = navItems.filter((item) => !realPages.has(item.path));
 
 export const router = createBrowserRouter([
@@ -39,6 +48,7 @@ export const router = createBrowserRouter([
           { path: 'spaeter', element: <LaterPage /> },
           { path: 'suche', element: <SearchPage /> },
           { path: 'mehr', element: <MorePage /> },
+          { path: 'statistik', element: <StatsPage /> },
           ...placeholders.map((item) => ({
             path: item.path.slice(1),
             element: <PlaceholderPage item={item} />,

@@ -5,6 +5,7 @@ import type { Db } from '../db/client.js';
 import { entries, entryTombstones, images, settings } from '../db/schema.js';
 import { recordEvent } from '../events/record.js';
 import type { ImageStore } from '../images/store.js';
+import { recordOutcomes } from '../stats/rollup.js';
 
 const DAY = 86_400_000;
 const BATCH = 2_000;
@@ -58,6 +59,9 @@ export async function runCleanup(
         .limit(BATCH)
         .all();
       if (batch.length === 0) break;
+      // Ausgang (gelesen/gesehen/ungelesen) für die Statistik festhalten.
+      const ids = batch.map((e) => e.id);
+      recordOutcomes(db.$client, `id IN (${ids.map(() => '?').join(',')})`, ids);
       db.transaction((tx) => {
         for (const e of batch) {
           tx.insert(entryTombstones)

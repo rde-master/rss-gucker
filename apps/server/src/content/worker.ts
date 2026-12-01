@@ -17,6 +17,7 @@ const ICON_REFRESH_MS = 7 * 86_400_000;
 interface PendingEntry {
   id: number;
   userId: number;
+  feedId?: number;
   link: string | null;
   summaryHtml: string | null;
   imageUrl: string | null;
@@ -72,6 +73,7 @@ export class ContentWorker {
       .select({
         id: entries.id,
         userId: entries.userId,
+        feedId: entries.feedId,
         link: entries.link,
         summaryHtml: entries.summaryHtml,
         imageUrl: entries.imageUrl,
@@ -158,6 +160,7 @@ export class ContentWorker {
         userId: entry.userId,
         type: 'entry.fulltext',
         entryId: entry.id,
+        feedId: entry.feedId ?? null,
         value: full ? 1 : 0,
       });
     }

@@ -11,6 +11,8 @@ import type {
   Feed,
   FeedCandidate,
   Me,
+  SystemStats,
+  UserStats,
   NotificationLogEntry,
   NotificationSettings,
   UpdateNotificationSettings,
@@ -318,4 +320,22 @@ export function useWidgetMutations() {
       onSuccess: invalidate,
     }),
   };
+}
+
+// ---- Statistik ------------------------------------------------------------------
+
+export function useStats(from: string, to: string) {
+  return useQuery({
+    queryKey: ['stats', from, to],
+    queryFn: () => api<UserStats>('GET', `/stats?from=${from}&to=${to}`),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useSystemStats(from: string, to: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['stats-system', from, to],
+    queryFn: () => api<SystemStats>('GET', `/stats/system?from=${from}&to=${to}`),
+    enabled,
+  });
 }
