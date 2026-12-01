@@ -5,7 +5,7 @@ import type {
   CategoryUpdate,
   CreateFeedRequest,
   CreateUserRequest,
-  EntryPage,
+  EntryCounts,
   Feed,
   FeedCandidate,
   Me,
@@ -22,6 +22,7 @@ export const keys = {
   categories: ['categories'] as const,
   feeds: ['feeds'] as const,
   entries: ['entries'] as const,
+  counts: ['entry-counts'] as const,
   users: ['users'] as const,
 };
 
@@ -153,11 +154,12 @@ export function useFeedMutations() {
 
 // ---- Einträge -----------------------------------------------------------------
 
-export function fetchEntries(cursor?: string | null) {
-  return api<EntryPage>(
-    'GET',
-    `/entries?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
-  );
+export function useEntryCounts() {
+  return useQuery({
+    queryKey: keys.counts,
+    queryFn: () => api<EntryCounts>('GET', '/entries/counts'),
+    refetchInterval: 60_000,
+  });
 }
 
 // ---- Nutzer (Admin) -----------------------------------------------------------

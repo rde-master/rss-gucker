@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { fetchHealth } from '../lib/api';
 import { navItems } from '../lib/navigation';
-import { useLogout, useMe } from '../lib/queries';
+import { useEntryCounts, useLogout, useMe } from '../lib/queries';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -40,6 +40,7 @@ function navClass({ isActive }: { isActive: boolean }): string {
 
 export function Layout() {
   const health = useQuery({ queryKey: ['health'], queryFn: fetchHealth });
+  const counts = useEntryCounts();
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
@@ -58,7 +59,17 @@ export function Layout() {
             {navItems.map((item) => (
               <li key={item.path}>
                 <NavLink to={item.path} end={item.path === '/'} className={navClass}>
-                  {item.label}
+                  <span className="flex items-center justify-between gap-2">
+                    {item.label}
+                    {item.path === '/' && !!counts.data?.unread && (
+                      <span
+                        className="rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white tabular-nums"
+                        aria-label={`${counts.data.unread} ungelesen`}
+                      >
+                        {counts.data.unread}
+                      </span>
+                    )}
+                  </span>
                 </NavLink>
               </li>
             ))}
