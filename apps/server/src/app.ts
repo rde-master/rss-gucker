@@ -22,6 +22,10 @@ import { ImageStore } from './images/store.js';
 import { AppError } from './lib/errors.js';
 import { ValidationError } from './lib/validate.js';
 import { HttpClient } from './net/http-client.js';
+import { Notifier } from './notify/notifier.js';
+import { PushoverClient } from './notify/pushover.js';
+import { notifyRoutes } from './notify/routes.js';
+import { widgetPublicRoutes, widgetRoutes } from './widgets/routes.js';
 import { runCleanup } from './retention/cleanup.js';
 import { healthRoutes } from './routes/health.js';
 import { mcpRoutes } from './mcp/routes.js';
@@ -38,6 +42,8 @@ export interface BuildAppOptions {
   database: DatabaseHandle;
   /** Eigener HTTP-Client (Tests); Standard: abgesicherter Client nur für öffentliche Adressen. */
   http?: HttpClient;
+  /** Andere Pushover-Adresse – nur für Tests. */
+  pushoverBaseUrl?: string;
 }
 
 declare module 'fastify' {
@@ -52,6 +58,7 @@ export async function buildApp({
   config,
   database,
   http,
+  pushoverBaseUrl,
 }: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
@@ -89,13 +96,21 @@ export async function buildApp({
       maxBytes: config.fetch.maxBytes,
       userAgent: `RSS-Gucker/${config.version} (+https://github.com/rde-master/rss-gucker)`,
     });
+  const notifier = new Notifier(
+    database.db,
+    new PushoverClient(httpClient, pushoverBaseUrl),
+    app.log,
+    config.publicUrl,
+  );
+  const onNewEntries = notifier.collectNewEntries.bind(notifier);
   const ctx: AppContext = {
     config,
     database,
     db: database.db,
     http: httpClient,
-    feeds: new FeedService(database.db, httpClient),
+    feeds: new FeedService(database.db, httpClient, onNewEntries, () => notifier.flush()),
     images: new ImageStore(database.db, httpClient, config.dataDir),
+    notifier,
   };
   app.decorate('ctx', ctx);
 
@@ -110,6 +125,7 @@ export async function buildApp({
         app.log.info(result, 'Bereinigung ausgeführt');
       }
     },
+    { onNewEntries, afterTick: () => notifier.flush() },
   );
   const contentWorker = new ContentWorker(ctx.db, httpClient, ctx.images, app.log);
   app.decorate('scheduler', scheduler);
@@ -118,11 +134,13 @@ export async function buildApp({
     app.addHook('onReady', async () => {
       scheduler.start();
       contentWorker.start();
+      notifier.start();
     });
   }
   app.addHook('onClose', async () => {
     await scheduler.stop();
     await contentWorker.stop();
+    await notifier.stop();
     if (!http) await httpClient.close();
   });
 
@@ -157,6 +175,9 @@ export async function buildApp({
   await app.register(tokenRoutes, { prefix: '/api/tokens', ctx });
   await app.register(v1Routes, { prefix: '/api/v1', ctx });
   await app.register(mcpRoutes, { ctx });
+  await app.register(notifyRoutes, { prefix: '/api/notifications', ctx });
+  await app.register(widgetRoutes, { prefix: '/api/widgets', ctx });
+  await app.register(widgetPublicRoutes, { prefix: '/api/widget', ctx });
 
   const webDist = config.webDistDir ? resolve(config.webDistDir) : DEFAULT_WEB_DIST;
   const hasWeb = existsSync(join(webDist, 'index.html'));
