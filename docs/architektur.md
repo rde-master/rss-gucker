@@ -71,6 +71,24 @@ Jeder Nutzer kann unter **Verwaltung › API & MCP** genau ein API-Token erzeuge
 - **KI-Ergebnisse** (`ai_results`): Zusammenfassung, Schlagwörter, Relevanz 0–100, Modell – eines je Eintrag, wird beim erneuten Ablegen ersetzt. Die Übersicht zeigt die Relevanz, das Popup das ganze Ergebnis.
 - Ratenbegrenzung je Token (`API_RATE_LIMIT`, `MCP_RATE_LIMIT`, Standard 120/min); jeder Aufruf wird für die Statistik erfasst.
 
+## Benachrichtigungen (Pushover)
+
+Jeder Nutzer hinterlegt Nutzerschlüssel und App-Token (das App-Token wird zum Senden gebraucht und deshalb im Klartext gespeichert, aber nie an die Oberfläche zurückgegeben oder protokolliert). Auslöser:
+
+- neue Einträge aus Feeds mit dem Schalter „Benachrichtigen“,
+- Stichwörter (eines je Zeile) in Titel oder Anriss – über alle Feeds,
+- optional eine KI-Relevanz ab einem Schwellwert, sobald ein KI-Ergebnis abgelegt wird.
+
+Der `Notifier` sammelt Treffer je Nutzer und sendet nach jedem Abruflauf (bzw. spätestens nach einer Minute) eine gebündelte Nachricht; jeder Eintrag wird höchstens einmal gemeldet (`entries.notified_at`). Der Erstimport eines neuen Feeds löst nichts aus. Gesendete Nachrichten stehen in `notifications`.
+
+## Widgets (Scriptable)
+
+Widget-Konfigurationen (`widgets`) legen Filter (alle, Kategorie, Feed), Beschriftung, Größe und Farben fest. Die App erzeugt daraus ein fertiges Scriptable-Skript (`packages/shared/src/scriptable.ts`), das `GET /api/widget/{id}` mit dem Widget-Token abruft. Dieses Token gilt ausschließlich für den Zähler-Endpunkt; API-Token und Sitzungen gelten dort nicht. Das Skript wird in Tests mit nachgebildeten Scriptable-Klassen ausgeführt.
+
+## PWA und mobile Ansicht
+
+`vite-plugin-pwa` erzeugt Manifest und Service Worker. Der Service Worker hält nur die App-Hülle vor; `/api` und `/mcp` werden nie aus dem Cache beantwortet. Die Registrierung erfolgt über `registerSW.js` (kein Inline-Skript, passend zur CSP). Auf schmalen Bildschirmen gibt es eine untere Navigationsleiste, ein „Mehr“-Menü und ein Vollbild-Popup mit Wischgesten (links/rechts = nächster/vorheriger Eintrag).
+
 ## Ausgehende Abrufe
 
 Alle Abrufe laufen über `apps/server/src/net/http-client.ts`. Der Client prüft Schema (nur http/https), IP-Literale und – beim Verbindungsaufbau – jede aufgelöste Adresse gegen die Richtlinie in `address-policy.ts` (nur öffentliches Unicast). Weiterleitungen folgt er selbst und prüft jede Station neu. Zeitlimit und Größenbegrenzung gelten für jeden Abruf.

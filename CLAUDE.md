@@ -69,6 +69,10 @@ docs/           Dokumentation (Deutsch)
 - **Öffentliche API** (`apps/server/src/v1`): nur Bearer-Token (kein Cookie, daher vom CSRF-Hook ausgenommen). Neue Endpunkte immer mit Zod-Schema in `v1/schemas.ts` anlegen und in `v1/openapi.ts` eintragen; Schreibzugriffe außer KI-Ergebnissen bleiben verboten (Catch-all 405).
 - **MCP** (`apps/server/src/mcp`): zustandslos, ein `McpServer` je Anfrage; Werkzeuge nutzen dieselben Dienste wie die API. Tests mit dem offiziellen SDK-Client (`test/mcp.test.ts`).
 - **Mobile Breite**: Rasterzellen mit breitem Inhalt (z. B. `<pre>`) brauchen `min-w-0`, sonst wird die Seite breiter als der Bildschirm. `e2e/layout.spec.ts` prüft alle Seiten.
+- **Benachrichtigungen** laufen über den `Notifier` (`notify/notifier.ts`): Treffer sammeln, nach jedem Abruflauf gebündelt senden. Tests nutzen einen nachgebauten Pushover-Dienst (`buildApp({ pushoverBaseUrl })` – nur im Code, keine Umgebungsvariable).
+- **Widget-Token** gilt nur für `GET /api/widget/:id`. Neue Endpunkte dürfen es nie akzeptieren.
+- **Optimistische Schalter**: `onMutate` von TanStack Query läuft asynchron – kontrollierte Checkboxen brauchen zusätzlich lokalen Zustand, sonst springen sie kurz zurück.
+- **Shell-Falle**: `pkill -f` mit einem Muster, das in der eigenen Befehlszeile steht, beendet die eigene Shell (z. B. `pkill -f "test/e2e-serve[r].ts"` verwenden).
 - **Ereignisse** für die Statistik mit `recordEvent()`; Typen in `eventTypes` (`packages/shared`).
 
 ## Versionen und Releases
