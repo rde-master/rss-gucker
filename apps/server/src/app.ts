@@ -46,6 +46,8 @@ export interface BuildAppOptions {
   http?: HttpClient;
   /** Andere Pushover-Adresse – nur für Tests. */
   pushoverBaseUrl?: string;
+  /** Eigener Ausgang für die Protokolle – nur für Tests. */
+  logStream?: NodeJS.WritableStream;
 }
 
 declare module 'fastify' {
@@ -61,11 +63,13 @@ export async function buildApp({
   database,
   http,
   pushoverBaseUrl,
+  logStream,
 }: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: config.logLevel,
       redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+      ...(logStream ? { stream: logStream } : {}),
     },
     trustProxy: config.trustProxy.length > 0 ? config.trustProxy : false,
   });

@@ -189,7 +189,12 @@ function HealthTable({ rows }: { rows: FeedHealth[] }) {
   );
   if (rows.length === 0) return <p className="text-sm text-stone-500">Noch keine Feeds.</p>;
   return (
-    <div className="overflow-x-auto">
+    <div
+      className="overflow-x-auto"
+      tabIndex={0}
+      role="group"
+      aria-label="Feed-Gesundheit (waagerecht scrollbar)"
+    >
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead className="text-xs text-stone-500">
           <tr>

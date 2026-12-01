@@ -9,6 +9,8 @@ import {
   Input,
   PageHeader,
   SuccessText,
+  LoadError,
+  Spinner,
 } from '../../components/ui';
 import { errorMessage } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
@@ -36,7 +38,11 @@ export function NotificationsPage() {
   // Sofortige Rückmeldung für den Schalter (die Speicherung läuft im Hintergrund).
   const [aiEnabled, setAiEnabled] = useState<boolean | null>(null);
   const s = settings.data;
-  if (!s) return null;
+  if (settings.isError)
+    return (
+      <LoadError message={errorMessage(settings.error)} onRetry={() => void settings.refetch()} />
+    );
+  if (!s) return <Spinner />;
 
   const saveCredentials = (e: FormEvent) => {
     e.preventDefault();

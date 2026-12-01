@@ -13,7 +13,7 @@ import {
 } from '../../lib/entries';
 import { keys, useCategories, useEntryCounts, useMe, useUpdateSettings } from '../../lib/queries';
 import { useConfirm } from '../ConfirmDialog';
-import { Button, EmptyState, ErrorText, Spinner } from '../ui';
+import { Button, EmptyState, ErrorText, LoadError, Spinner } from '../ui';
 import { EntryCard } from './EntryCard';
 import { EntryPopup } from './EntryPopup';
 import { ShortcutsDialog } from './ShortcutsDialog';
@@ -511,7 +511,9 @@ export function EntryList(props: EntryListProps) {
           <Spinner />
         </div>
       )}
-      {query.isError && <ErrorText>{errorMessage(query.error)}</ErrorText>}
+      {query.isError && (
+        <LoadError message={errorMessage(query.error)} onRetry={() => void query.refetch()} />
+      )}
       {query.isSuccess && items.length === 0 && (
         <EmptyState title={props.emptyTitle}>{props.emptyText}</EmptyState>
       )}

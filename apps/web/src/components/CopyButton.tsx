@@ -32,7 +32,11 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
       <div className="flex justify-end border-b border-stone-700/60 px-2 py-1.5">
         <CopyButton text={code} {...(label ? { label } : {})} />
       </div>
-      <pre className="overflow-x-auto p-4 text-xs leading-relaxed text-stone-100">
+      <pre
+        tabIndex={0}
+        aria-label={label ?? 'Code'}
+        className="overflow-x-auto p-4 text-xs leading-relaxed text-stone-100 focus-visible:outline-2 focus-visible:outline-brand-500"
+      >
         <code>{code}</code>
       </pre>
     </div>

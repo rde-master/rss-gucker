@@ -5,6 +5,7 @@ import { fetchHealth } from '../lib/api';
 import { navItems } from '../lib/navigation';
 import { useEntryCounts, useLogout, useMe } from '../lib/queries';
 import { Logo } from './Logo';
+import { OfflineBanner } from './OfflineBanner';
 import { BookmarkNavIcon, CheckIcon, EyeIcon, InboxIcon, MenuIcon, SearchIcon } from './NavIcons';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -38,7 +39,7 @@ function UnreadBadge({ className = '' }: { className?: string }) {
   if (!n) return null;
   return (
     <span
-      className={`rounded-full bg-brand-600 px-1.5 text-[11px] leading-4 font-semibold text-white tabular-nums ${className}`}
+      className={`rounded-full bg-brand-700 px-1.5 text-[11px] leading-4 font-semibold text-white tabular-nums ${className}`}
       aria-label={`${n} ungelesen`}
     >
       {n > 999 ? '999+' : n}
@@ -79,7 +80,7 @@ function TabBar() {
               className={({ isActive }) =>
                 `relative flex flex-col items-center gap-0.5 px-1 pt-2 pb-1.5 text-[10.5px] font-medium ${
                   isActive
-                    ? 'text-brand-600 dark:text-brand-500'
+                    ? 'text-brand-700 dark:text-brand-500'
                     : 'text-stone-500 dark:text-stone-400'
                 }`
               }
@@ -141,7 +142,7 @@ export function Layout() {
           to="/mehr"
           aria-label="Mehr"
           className={({ isActive }) =>
-            `-mr-2 rounded-lg p-2 ${isActive ? 'text-brand-600' : 'text-stone-600 dark:text-stone-300'}`
+            `-mr-2 rounded-lg p-2 ${isActive ? 'text-brand-700 dark:text-brand-500' : 'text-stone-600 dark:text-stone-300'}`
           }
         >
           <MenuIcon className="size-6" />
@@ -153,6 +154,7 @@ export function Layout() {
           <ThemeToggle />
           <UserMenu />
         </header>
+        <OfflineBanner />
         <main className="flex-1 px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8">
           <Outlet />
         </main>

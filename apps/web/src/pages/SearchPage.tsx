@@ -46,7 +46,7 @@ function Snippet({ text }: { text: string }) {
     parts.push(
       <mark
         key={key++}
-        className="rounded-sm bg-amber-200 px-0.5 text-inherit dark:bg-amber-500/30"
+        className="rounded-sm bg-amber-200 px-0.5 text-stone-900 dark:bg-amber-500/30 dark:text-amber-100"
       >
         {hit}
       </mark>,

@@ -1,71 +1,83 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { Layout } from './components/Layout';
 import { NotFoundPage } from './components/NotFoundPage';
-import { PlaceholderPage } from './components/PlaceholderPage';
 import { RequireAuth } from './components/RequireAuth';
-import { navItems } from './lib/navigation';
-import { LoginPage } from './pages/LoginPage';
-import { MorePage } from './pages/MorePage';
-import { OverviewPage } from './pages/OverviewPage';
+import { RouteError } from './components/RouteError';
+import { clearChunkReloadFlag } from './lib/chunkReload';
 import { LaterPage } from './pages/LaterPage';
+import { LoginPage } from './pages/LoginPage';
+import { OverviewPage } from './pages/OverviewPage';
 import { ReadPage } from './pages/ReadPage';
-import { SearchPage } from './pages/SearchPage';
-import { StatsPage } from './pages/StatsPage';
 import { SeenPage } from './pages/SeenPage';
-import { AccountPage } from './pages/verwaltung/AccountPage';
-import { ApiPage } from './pages/verwaltung/ApiPage';
-import { CategoriesPage } from './pages/verwaltung/CategoriesPage';
-import { FeedsPage } from './pages/verwaltung/FeedsPage';
-import { NotificationsPage } from './pages/verwaltung/NotificationsPage';
-import { SettingsPage } from './pages/verwaltung/SettingsPage';
-import { UsersPage } from './pages/verwaltung/UsersPage';
-import { VerwaltungLayout } from './pages/verwaltung/VerwaltungLayout';
-import { WidgetsPage } from './pages/verwaltung/WidgetsPage';
 
-const realPages = new Set([
-  '/',
-  '/gesehen',
-  '/gelesen',
-  '/spaeter',
-  '/suche',
-  '/statistik',
-  '/verwaltung',
-]);
-const placeholders = navItems.filter((item) => !realPages.has(item.path));
+/** Seite erst beim ersten Aufruf laden (eigene Datei im Build). */
+function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return async () => {
+    const module = await load();
+    clearChunkReloadFlag();
+    return { Component: module[name] };
+  };
+}
 
 export const router = createBrowserRouter([
-  { path: '/anmelden', element: <LoginPage /> },
+  { path: '/anmelden', element: <LoginPage />, errorElement: <RouteError /> },
   {
     element: <RequireAuth />,
+    errorElement: <RouteError />,
     children: [
       {
         path: '/',
         element: <Layout />,
         children: [
+          // Lese-Ansichten sofort, alles Übrige bei Bedarf
           { index: true, element: <OverviewPage /> },
           { path: 'gesehen', element: <SeenPage /> },
           { path: 'gelesen', element: <ReadPage /> },
           { path: 'spaeter', element: <LaterPage /> },
-          { path: 'suche', element: <SearchPage /> },
-          { path: 'mehr', element: <MorePage /> },
-          { path: 'statistik', element: <StatsPage /> },
-          ...placeholders.map((item) => ({
-            path: item.path.slice(1),
-            element: <PlaceholderPage item={item} />,
-          })),
+          { path: 'suche', lazy: lazyPage(() => import('./pages/SearchPage'), 'SearchPage') },
+          { path: 'mehr', lazy: lazyPage(() => import('./pages/MorePage'), 'MorePage') },
+          { path: 'statistik', lazy: lazyPage(() => import('./pages/StatsPage'), 'StatsPage') },
           {
             path: 'verwaltung',
-            element: <VerwaltungLayout />,
+            lazy: lazyPage(() => import('./pages/verwaltung/VerwaltungLayout'), 'VerwaltungLayout'),
             children: [
               { index: true, element: <Navigate to="feeds" replace /> },
-              { path: 'feeds', element: <FeedsPage /> },
-              { path: 'kategorien', element: <CategoriesPage /> },
-              { path: 'benachrichtigungen', element: <NotificationsPage /> },
-              { path: 'widgets', element: <WidgetsPage /> },
-              { path: 'einstellungen', element: <SettingsPage /> },
-              { path: 'konto', element: <AccountPage /> },
-              { path: 'api', element: <ApiPage /> },
-              { path: 'nutzer', element: <UsersPage /> },
+              {
+                path: 'feeds',
+                lazy: lazyPage(() => import('./pages/verwaltung/FeedsPage'), 'FeedsPage'),
+              },
+              {
+                path: 'kategorien',
+                lazy: lazyPage(() => import('./pages/verwaltung/CategoriesPage'), 'CategoriesPage'),
+              },
+              {
+                path: 'benachrichtigungen',
+                lazy: lazyPage(
+                  () => import('./pages/verwaltung/NotificationsPage'),
+                  'NotificationsPage',
+                ),
+              },
+              {
+                path: 'widgets',
+                lazy: lazyPage(() => import('./pages/verwaltung/WidgetsPage'), 'WidgetsPage'),
+              },
+              {
+                path: 'einstellungen',
+                lazy: lazyPage(() => import('./pages/verwaltung/SettingsPage'), 'SettingsPage'),
+              },
+              {
+                path: 'konto',
+                lazy: lazyPage(() => import('./pages/verwaltung/AccountPage'), 'AccountPage'),
+              },
+              {
+                path: 'api',
+                lazy: lazyPage(() => import('./pages/verwaltung/ApiPage'), 'ApiPage'),
+              },
+              {
+                path: 'nutzer',
+                lazy: lazyPage(() => import('./pages/verwaltung/UsersPage'), 'UsersPage'),
+              },
             ],
           },
           { path: '*', element: <NotFoundPage /> },

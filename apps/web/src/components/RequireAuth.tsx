@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useMe } from '../lib/queries';
 import { useTheme } from '../lib/theme';
-import { Spinner } from './ui';
+import { errorMessage } from '../lib/api';
+import { LoadError, Spinner } from './ui';
 
 /** Leitet nicht angemeldete Besucher zur Anmeldung und übernimmt das gespeicherte Thema. */
 export function RequireAuth() {
@@ -20,6 +21,16 @@ export function RequireAuth() {
       <div className="flex min-h-dvh items-center justify-center text-stone-500">
         <Spinner />
       </div>
+    );
+  }
+  if (me.isError) {
+    // Server nicht erreichbar o. Ä. – nicht fälschlich zur Anmeldung schicken.
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <LoadError message={errorMessage(me.error)} onRetry={() => void me.refetch()} />
+        </div>
+      </main>
     );
   }
   if (!me.data) {

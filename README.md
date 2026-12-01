@@ -1,8 +1,17 @@
 # RSS Gucker
 
-Selbst gehosteter RSS-Reader als Web-App. Ruft Feeds regelmäßig ab, zeigt ungelesene Einträge als Liste oder Kacheln, markiert Einträge beim Durchscrollen automatisch und stellt die Inhalte über eine API und einen MCP-Server für KI-Werkzeuge bereit.
+Selbst gehosteter RSS-Reader als Web-App und PWA. Ruft Feeds regelmäßig ab, lädt den vollständigen Artikel und ein Bild in den eigenen Speicher, zeigt ungelesene Einträge als Liste oder Kacheln und markiert sie beim Durchscrollen automatisch. KI-Werkzeuge greifen über eine REST-API und einen MCP-Server auf die Inhalte zu und legen Zusammenfassungen ab.
 
-> **Stand:** Phase 7 von 8 – Statistik. Die Funktionen entstehen schrittweise nach [`PLAN.md`](PLAN.md).
+## Funktionen
+
+- **Lesen:** Übersicht als Liste oder Kacheln, gruppiert nach Datum oder Kategorie; „gesehen“ beim Durchscrollen, „gelesen“ im Popup; Später lesen; Volltextsuche; Tastaturkürzel; mobile Ansicht mit Wischgesten, installierbar als PWA
+- **Feeds:** RSS, Atom, RSS 1.0 und JSON Feed; Feed-Suche über die Website-Adresse; Kategorien mit Farben; Abrufintervall je Feed; Volltext über Mozilla Readability; Bilder und Feed-Icons im eigenen Speicher; Aufbewahrungsfristen
+- **Mehrere Nutzer:** Admin legt Nutzer an; Daten sind strikt getrennt
+- **KI und Automatisierung:** REST-API mit OpenAPI-Dokument, MCP-Server (`/mcp`), KI-Ergebnisse (Zusammenfassung, Schlagwörter, Relevanz) im Popup
+- **Benachrichtigungen:** Pushover für einzelne Feeds, Stichwörter und hohe KI-Relevanz, gebündelt je Abruf
+- **Widgets:** Anzahl ungelesener Einträge als Scriptable-Widget auf dem iPhone
+- **Statistik:** Lesequote, Verlauf, Ranglisten, Lesezeiten, Feed-Gesundheit; Systemwerte für Admins
+- **Sicherheit:** SSRF-Schutz für alle Abrufe, bereinigtes HTML, strenge CSP, Argon2id, Ratenbegrenzung, Container ohne Root mit schreibgeschütztem Dateisystem
 
 ## Schnellstart mit Docker
 
@@ -11,13 +20,19 @@ curl -O https://raw.githubusercontent.com/rde-master/rss-gucker/main/compose.yam
 ADMIN_PASSWORD='ein-langes-passwort' docker compose up -d
 ```
 
-Beim ersten Start legt die App aus `ADMIN_USERNAME` (Standard `admin`) und `ADMIN_PASSWORD` den ersten Admin an.
+Beim ersten Start legt die App aus `ADMIN_USERNAME` (Standard `admin`) und `ADMIN_PASSWORD` den ersten Admin an. Für den Betrieb im Internet gehört ein Reverse Proxy mit HTTPS davor.
 
-Die App läuft dann auf Port 3000. Datenbank und Bilder liegen im Volume `rss-gucker-data` (`/data` im Container). Für den Betrieb im Internet gehört ein Reverse Proxy mit HTTPS davor – siehe [docs/betrieb.md](docs/betrieb.md).
+**Ausführlich:** [docs/betrieb.md](docs/betrieb.md) – Installation, Reverse Proxy, Sicherung, Wiederherstellung, Aktualisierung.
 
-## Konfiguration
+## API und MCP
 
-Alle Einstellungen laufen über Umgebungsvariablen; Übersicht mit Erklärungen in [`.env.example`](.env.example).
+Unter **Verwaltung › API & MCP** ein Token erzeugen. Dann:
+
+- REST-API: `https://<host>/api/v1` – Dokumentation in der App, maschinenlesbar unter `/api/v1/openapi.json`
+- MCP-Server: `https://<host>/mcp` (Streamable HTTP), z. B. für Claude Code:
+  `claude mcp add --transport http rss-gucker https://<host>/mcp --header "Authorization: Bearer <TOKEN>"`
+
+KI-Werkzeuge können Einträge lesen und Zusammenfassungen, Schlagwörter und Relevanz zurückschreiben – sonst nichts.
 
 ## Entwicklung
 
@@ -29,21 +44,11 @@ pnpm dev       # Server auf :3000, Web-App mit Hot Reload auf :5173
 pnpm check     # Lint, Format, Typen, Tests
 ```
 
-Mehr in [docs/entwicklung.md](docs/entwicklung.md).
-
-## API und MCP
-
-Unter **Verwaltung › API & MCP** ein Token erzeugen. Dann:
-
-- REST-API: `https://<host>/api/v1` – Dokumentation in der App, maschinenlesbar unter `/api/v1/openapi.json`
-- MCP-Server: `https://<host>/mcp` (Streamable HTTP), z. B. für Claude Code:
-  `claude mcp add --transport http rss-gucker https://<host>/mcp --header "Authorization: Bearer <TOKEN>"`
-
-KI-Werkzeuge können Einträge lesen und Zusammenfassungen, Schlagwörter und Relevanz zurückschreiben; sonst nichts.
+Mehr in [docs/entwicklung.md](docs/entwicklung.md) und [docs/architektur.md](docs/architektur.md).
 
 ## Technik
 
-TypeScript durchgehend: Fastify, Zod, SQLite (better-sqlite3, Drizzle), React, Vite, Tailwind CSS, TanStack Query. Ein Container, Images in der GitHub Container Registry, Versionen automatisch über semantic-release.
+TypeScript durchgehend: Fastify, Zod, SQLite (better-sqlite3, Drizzle, FTS5), React, Vite, Tailwind CSS, TanStack Query, Motion. Ein Container, Images in der GitHub Container Registry, Versionen automatisch über semantic-release.
 
 ## Lizenz
 

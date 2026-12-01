@@ -111,6 +111,17 @@ Alle Abrufe laufen über `apps/server/src/net/http-client.ts`. Der Client prüft
 
 Die Sitzung steckt in einem HttpOnly-Cookie (`Secure`, `SameSite=Lax`); gespeichert wird nur ein Hash des Tokens. Ändernde Anfragen an `/api` brauchen den Header `X-Requested-With: rss-gucker` und dürfen nicht als `Sec-Fetch-Site: cross-site` markiert sein – fremde Seiten können so keine Aktionen auslösen.
 
+## Kommandozeilenwerkzeuge
+
+| Befehl                                   | Zweck                                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| `node server/dist/cli/backup.js`         | Konsistente Online-Sicherung (SQLite-Backup-API) nach `/data/backups`                |
+| `node server/dist/cli/reset-password.js` | Notfall: Passwort zurücksetzen und Konto entsperren (`RESET_USER`, `RESET_PASSWORD`) |
+
+## Web-App: Laden und Fehler
+
+Übersicht, Gesehen, Gelesen und Später lesen sind im Hauptpaket; Suche, Statistik, Verwaltung und „Mehr“ werden bei Bedarf nachgeladen, Bibliotheken liegen in eigenen, lange cachebaren Dateien. Fehlt nach einem Update eine nachgeladene Datei, lädt die Fehlerseite einmal neu. Ladefehler zeigen „Erneut versuchen“; eine abgelaufene Sitzung führt zur Anmeldung, ein nicht erreichbarer Server nicht.
+
 ## Start des Servers
 
 1. Konfiguration aus Umgebungsvariablen lesen und prüfen (`src/config.ts`).

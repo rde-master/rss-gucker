@@ -12,6 +12,7 @@ import {
   PageHeader,
   Select,
   Spinner,
+  LoadError,
 } from '../../components/ui';
 import { errorMessage } from '../../lib/api';
 import { formatDateTime, formatRelative } from '../../lib/format';
@@ -219,6 +220,9 @@ export function UsersPage() {
       />
       <ErrorText>{error}</ErrorText>
       {users.isPending && <Spinner />}
+      {users.isError && (
+        <LoadError message={errorMessage(users.error)} onRetry={() => void users.refetch()} />
+      )}
       {users.data && (
         <Card className="mt-4 overflow-hidden">
           <ul className="divide-y divide-stone-200 dark:divide-stone-800">

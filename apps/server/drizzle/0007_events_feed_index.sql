@@ -1,0 +1,1 @@
+CREATE INDEX `events_feed_type_time_idx` ON `events` (`feed_id`,`type`,`created_at`);

@@ -246,6 +246,7 @@ export const events = sqliteTable(
   (t) => [
     index('events_user_time_idx').on(t.userId, t.createdAt),
     index('events_type_time_idx').on(t.type, t.createdAt),
+    index('events_feed_type_time_idx').on(t.feedId, t.type, t.createdAt),
   ],
 );
 

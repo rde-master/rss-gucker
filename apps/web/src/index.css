@@ -6,6 +6,7 @@
   --color-brand-500: #f97316;
   --color-brand-600: #ea580c;
   --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
 }
 
 html {
@@ -113,4 +114,9 @@ html.dark {
   --heat-4: #338ced;
   --heat-5: #6aabf1;
   --heat-6: #b6d5f8;
+}
+
+/* Barrierefreiheit: Hinweistext erreicht im Dunkelmodus mit stone-500 keine 4,5:1. */
+html.dark .text-stone-500:not([class*='dark:text-']) {
+  color: var(--color-stone-400);
 }

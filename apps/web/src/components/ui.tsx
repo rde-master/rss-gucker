@@ -14,7 +14,7 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/50 dark:bg-brand-600 dark:hover:bg-brand-500',
+    'bg-brand-700 text-white hover:bg-brand-800 disabled:bg-brand-700/50 dark:bg-brand-700 dark:hover:bg-brand-800',
   secondary:
     'border border-stone-300 bg-white text-stone-800 hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800',
   danger: 'bg-red-600 text-white hover:bg-red-700 disabled:opacity-50',
@@ -289,5 +289,20 @@ export function Dialog({
         </div>
       )}
     </dialog>
+  );
+}
+
+/** Fehler beim Laden mit „Erneut versuchen“. */
+export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300"
+    >
+      <span>{message}</span>
+      <Button size="sm" onClick={onRetry}>
+        Erneut versuchen
+      </Button>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { parseFeed } from 'feedsmith';
+import { dedupHash } from './dedup.js';
 import { firstImage, htmlToText, sanitizeHtml } from './sanitize.js';
 
 export type FeedFormat = 'rss' | 'atom' | 'rdf' | 'json';
@@ -112,6 +113,9 @@ function mediaImage(item: Loose): string | undefined {
   return undefined;
 }
 
+/** Während eines Parse-Laufs: Einträge mit diesem Hash überspringen (schon bekannt). */
+let skipKnown: ((hash: string) => boolean) | undefined;
+
 function finishItem(
   raw: {
     guid?: string;
@@ -123,8 +127,21 @@ function finishItem(
     imageUrl?: string;
   },
   base: string | undefined,
-): ParsedItem {
+): ParsedItem | null {
   const link = absolute(raw.link, base);
+  if (skipKnown) {
+    // Bekannte Einträge vor der teuren Bereinigung aussortieren. Ohne GUID und
+    // ohne Titel hängt der Hash vom Text ab – solche Einträge werden normal verarbeitet.
+    const rawTitle = raw.guid ? undefined : plainTitle(raw.title);
+    if (raw.guid?.trim() || rawTitle) {
+      const hash = dedupHash({ guid: raw.guid, link, title: rawTitle ?? '' } as {
+        guid?: string;
+        link?: string;
+        title: string;
+      });
+      if (skipKnown(hash)) return null;
+    }
+  }
   const html = raw.html ? sanitizeHtml(raw.html, link ?? base) : undefined;
   const text = html ? htmlToText(html).slice(0, MAX_TEXT_LENGTH) : undefined;
   const title =
@@ -189,7 +206,7 @@ function mapRssLike(feed: Loose, format: 'rss' | 'rdf', feedUrl: string): Parsed
     title: plainTitle(str(feed.title)) ?? new URL(feedUrl).hostname,
     ...(siteUrl ? { siteUrl } : {}),
     ...(str(feed.description) ? { description: str(feed.description)! } : {}),
-    items,
+    items: items.filter((i): i is ParsedItem => i !== null),
   };
 }
 
@@ -219,7 +236,7 @@ function mapAtom(feed: Loose, feedUrl: string): ParsedFeed {
     title: plainTitle(str(feed.title)) ?? new URL(feedUrl).hostname,
     ...(siteUrl ? { siteUrl } : {}),
     ...(str(feed.subtitle) ? { description: str(feed.subtitle)! } : {}),
-    items,
+    items: items.filter((i): i is ParsedItem => i !== null),
   };
 }
 
@@ -257,7 +274,7 @@ function mapJson(feed: Loose, feedUrl: string): ParsedFeed {
     title: plainTitle(str(feed.title)) ?? new URL(feedUrl).hostname,
     ...(siteUrl ? { siteUrl } : {}),
     ...(str(feed.description) ? { description: str(feed.description)! } : {}),
-    items,
+    items: items.filter((i): i is ParsedItem => i !== null),
   };
 }
 
@@ -281,7 +298,25 @@ export function decodeBody(bytes: Uint8Array, contentType?: string | null): stri
 }
 
 /** Erkennt das Format und wandelt den Feed in eine einheitliche Struktur um. */
-export function parseFeedText(text: string, feedUrl: string): ParsedFeed {
+export interface ParseOptions {
+  /** Liefert true für bereits bekannte Dubletten-Hashes; solche Einträge entfallen. */
+  skip?: (hash: string) => boolean;
+}
+
+export function parseFeedText(
+  text: string,
+  feedUrl: string,
+  options: ParseOptions = {},
+): ParsedFeed {
+  skipKnown = options.skip;
+  try {
+    return parseFeedTextInner(text, feedUrl);
+  } finally {
+    skipKnown = undefined;
+  }
+}
+
+function parseFeedTextInner(text: string, feedUrl: string): ParsedFeed {
   let input: string | object = text.replace(/^\uFEFF/, '');
   const trimmed = (input as string).trimStart();
   if (trimmed.startsWith('{')) {
@@ -316,6 +351,7 @@ export function parseFeedBody(
   bytes: Uint8Array,
   contentType: string | null | undefined,
   feedUrl: string,
+  options: ParseOptions = {},
 ): ParsedFeed {
-  return parseFeedText(decodeBody(bytes, contentType), feedUrl);
+  return parseFeedText(decodeBody(bytes, contentType), feedUrl, options);
 }
