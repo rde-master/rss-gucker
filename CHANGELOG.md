@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/rde-master/rss-gucker/compare/v1.1.0...v1.2.0) (2026-12-01)
+
+### Features
+
+* **server:** count read-later entries and their unread share ([6be4706](https://github.com/rde-master/rss-gucker/commit/6be47065cf07e9878f4b2fc22a5c769622b68805))
+* **web:** add a read-later bookmark button to list and tile cards ([d42f9af](https://github.com/rde-master/rss-gucker/commit/d42f9af2501c9cd8197229e60250b318963ef3c4))
+* **web:** show read-later and unread counts in the sidebar ([2206f09](https://github.com/rde-master/rss-gucker/commit/2206f094da5ee6691215f7aac864d95ea0b0f019))
+
 ## [1.1.0](https://github.com/rde-master/rss-gucker/compare/v1.0.1...v1.1.0) (2026-12-01)
 
 ### Features
