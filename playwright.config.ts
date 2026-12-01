@@ -35,6 +35,8 @@ export default defineConfig({
       E2E_FEED_PORT: String(port + 1),
       // Alle Tests melden sich von 127.0.0.1 an.
       LOGIN_IP_LIMIT: '1000',
+      // Beispiel-Feeds verlinken teils auf externe Seiten; kurz halten.
+      FETCH_TIMEOUT_SECONDS: '3',
     },
   },
 });
