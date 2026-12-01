@@ -143,7 +143,7 @@ test('Alle als gelesen markieren – pro Kategorie und insgesamt, mit Rückfrage
     .getByRole('dialog', { name: 'Alle als gelesen markieren?' })
     .getByRole('button', { name: 'Als gelesen markieren' })
     .click();
-  await expect(page.getByText('Keine ungelesenen Einträge')).toBeVisible();
+  await expect(page.getByText('Du bist auf dem neuesten Stand')).toBeVisible();
   expect(await entryState(page, 'Wenige Eintrag 2')).toBe('read');
 });
 
