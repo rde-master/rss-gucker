@@ -166,6 +166,8 @@ export const entries = sqliteTable(
     imageId: integer('image_id').references((): AnySQLiteColumn => images.id, {
       onDelete: 'set null',
     }),
+    /** Schneller Bilddurchlauf (vor dem Volltext) hat das Feed-Bild bereits versucht. */
+    imageTried: integer('image_tried', { mode: 'boolean' }).notNull().default(false),
     /** Volltext (bereinigt) bzw. Anriss als Ersatz, dazu Markdown und reiner Text. */
     contentHtml: text('content_html'),
     contentMarkdown: text('content_markdown'),
