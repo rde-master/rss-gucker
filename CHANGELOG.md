@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/rde-master/rss-gucker/compare/v0.3.1...v0.4.0) (2026-12-01)
+
+### Features
+
+* **server:** add full text search with filters and highlighted snippets ([83004d4](https://github.com/rde-master/rss-gucker/commit/83004d4fd1af602a7d2385c83b241c3f910cc2cb))
+* **server:** add read later endpoint and wire worker, cleanup and routes ([5cd8757](https://github.com/rde-master/rss-gucker/commit/5cd8757726b4c7302499ac17c9486b89edc60da1))
+* **server:** add schema for full text, images, tombstones and fts5 search index ([b5db6fe](https://github.com/rde-master/rss-gucker/commit/b5db6fe5bbe49f479e08b164203e247414e92c19))
+* **server:** delete entries and images after retention with tombstones ([1da4882](https://github.com/rde-master/rss-gucker/commit/1da48829d3299406258718bf069067669e9d979a))
+* **server:** load full text and cache images and feed icons in the background ([39a73f9](https://github.com/rde-master/rss-gucker/commit/39a73f9efcf6df51c4e94a8f61c88b7684e37f71))
+* **shared:** add read later, search, retention and image fields ([e8f7606](https://github.com/rde-master/rss-gucker/commit/e8f7606156bc49ac6a125bdacf33127b7a718b49))
+* **web:** show cached images and full text, add search, read later and retention settings ([2deaf1c](https://github.com/rde-master/rss-gucker/commit/2deaf1c8059614aa25d1774c70e54fb7d44d1271))
+
 ## [0.3.1](https://github.com/rde-master/rss-gucker/compare/v0.3.0...v0.3.1) (2026-12-01)
 
 ### Bug Fixes
