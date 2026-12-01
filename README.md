@@ -11,6 +11,7 @@ Selbst gehosteter RSS-Reader als Web-App und PWA. Ruft Feeds regelmäßig ab, l�
 - **Benachrichtigungen:** Pushover für einzelne Feeds, Stichwörter und hohe KI-Relevanz, gebündelt je Abruf
 - **Widgets:** Anzahl ungelesener Einträge als Scriptable-Widget auf dem iPhone
 - **Statistik:** Lesequote, Verlauf, Ranglisten, Lesezeiten, Feed-Gesundheit; Systemwerte für Admins
+- **Neuigkeiten:** Changelog in der Verwaltung und einmaliges „Was ist neu“ nach jedem Update
 - **Sicherheit:** SSRF-Schutz für alle Abrufe, bereinigtes HTML, strenge CSP, Argon2id, Ratenbegrenzung, Container ohne Root mit schreibgeschütztem Dateisystem
 
 ## Schnellstart mit Docker

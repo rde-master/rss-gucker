@@ -78,6 +78,8 @@ docs/           Dokumentation (Deutsch)
 - **Betrieb**: Sicherung nur über `cli/backup.js` (SQLite-Online-Backup), nie Datei im laufenden Betrieb kopieren. Lasttest mit `pnpm --filter @rss-gucker/server loadtest`.
 - **Ereignisse** für die Statistik mit `recordEvent()`; Typen in `eventTypes` (`packages/shared`). Ereignisse zu Einträgen tragen `feedId`, sonst fehlen sie in den Feed-Ranglisten. Neue Ereignistypen brauchen einen Eintrag in `MAPPINGS` (`stats/aggregate.ts`).
 - **Statistik**: Einträge nie direkt löschen – vorher `recordOutcomes()` (macht `runCleanup()` und `FeedService.remove()`), sonst geht die Lesequote verloren.
+- **Versionshinweise** (`packages/shared/src/releaseNotes.ts`): Jede für Nutzer spürbare Änderung bekommt einen deutschen Eintrag unter der Version, die semantic-release vergeben wird (`feat` → Minor, `fix` → Patch), neueste oben. Daraus speisen sich die Seite „Changelog“ und das Popup „Was ist neu“.
+- **Ende der Übersicht**: Der Bereich `listen-ende` ist eine Bildschirmhöhe hoch, damit die letzten Karten oben herausgescrollt werden können – nicht verkleinern.
 - **Diagramme**: Farben als CSS-Variablen `--chart-*`/`--heat-*` in `index.css`, hell und dunkel getrennt; geprüft mit dem Palette-Validator des dataviz-Skills.
 
 ## Versionen und Releases

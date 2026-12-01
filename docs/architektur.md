@@ -124,6 +124,8 @@ Die Sitzung steckt in einem HttpOnly-Cookie (`Secure`, `SameSite=Lax`); gespeich
 
 Übersicht, Gesehen, Gelesen und Später lesen sind im Hauptpaket; Suche, Statistik, Verwaltung und „Mehr“ werden bei Bedarf nachgeladen, Bibliotheken liegen in eigenen, lange cachebaren Dateien. Fehlt nach einem Update eine nachgeladene Datei, lädt die Fehlerseite einmal neu. Ladefehler zeigen „Erneut versuchen“; eine abgelaufene Sitzung führt zur Anmeldung, ein nicht erreichbarer Server nicht.
 
+Versionshinweise für Nutzer stehen auf Deutsch in `packages/shared/src/releaseNotes.ts`. Daraus entstehen die Seite **Verwaltung › Changelog** und das Popup „Was ist neu“. Welche Version ein Nutzer zuletzt gesehen hat, steht in `settings.release_notes_seen`; geschlossen wird das Popup über `POST /api/settings/release-notes-seen`. Neue Nutzer starten auf der neuesten Version. Bei Nutzern aus der Zeit vor dieser Funktion (`null`) zeigt das Popup nur die neueste Version.
+
 ## Start des Servers
 
 1. Konfiguration aus Umgebungsvariablen lesen und prüfen (`src/config.ts`).
