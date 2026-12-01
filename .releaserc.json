@@ -1,5 +1,6 @@
 {
   "branches": ["main"],
+  "repositoryUrl": "git@github.com:rde-master/rss-gucker.git",
   "tagFormat": "v${version}",
   "plugins": [
     [

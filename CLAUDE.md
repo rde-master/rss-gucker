@@ -64,3 +64,4 @@ docs/           Dokumentation (Deutsch)
 - **Bis 1.0.0 (Phase 8):** Das Tag `v0.0.0` markiert den Start, Breaking Changes erhöhen nur die Minor-Version (`releaseRules` in `.releaserc.json`). Für 1.0.0 diese Regel entfernen und mit einem `feat!:`-Commit freigeben.
 - semantic-release läuft nach dem Merge in `main`, schreibt `CHANGELOG.md`, setzt das Tag und erstellt das GitHub-Release. Danach baut `image.yml` das Image (`X.Y.Z`, `X.Y`, `X`, `latest`). Push auf `dev` erzeugt das Tag `dev`.
 - Der Besitzer merged Pull Requests mit **Merge-Commit oder Rebase**, nicht mit Squash, damit die einzelnen Commit-Typen erhalten bleiben (bei Squash muss der PR-Titel ein Conventional Commit sein).
+- `main` ist per Ruleset „main schützen“ geschützt. Einzige Ausnahme sind Deploy-Keys; der einzige Key („semantic-release“, Secret `RELEASE_DEPLOY_KEY`) dient nur dem Release-Workflow. Keine weiteren Deploy-Keys anlegen.
