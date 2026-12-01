@@ -1,13 +1,25 @@
-/** Feed-Symbol: Anfangsbuchstabe in der Kategoriefarbe (Favicons folgen in Phase 4). */
+/** Feed-Symbol: zwischengespeichertes Favicon, sonst Anfangsbuchstabe in der Kategoriefarbe. */
 export function FeedIcon({
   title,
   color,
+  iconUrl,
   className = 'size-6 text-xs',
 }: {
   title: string;
   color: string;
+  iconUrl?: string | null;
   className?: string;
 }) {
+  if (iconUrl) {
+    return (
+      <img
+        src={iconUrl}
+        alt=""
+        aria-hidden="true"
+        className={`shrink-0 rounded-md bg-white object-contain ${className}`}
+      />
+    );
+  }
   const letter = title.trim().charAt(0).toUpperCase() || '?';
   return (
     <span

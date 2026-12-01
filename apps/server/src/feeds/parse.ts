@@ -261,7 +261,9 @@ export function decodeBody(bytes: Uint8Array, contentType?: string | null): stri
   const hasBom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
   const head = new TextDecoder('latin1').decode(bytes.subarray(hasBom ? 3 : 0, 200));
   const fromProlog = /^\s*<\?xml[^>]*encoding=["']([\w-]+)["']/i.exec(head)?.[1];
-  for (const label of [fromHeader, fromProlog, 'utf-8']) {
+  const htmlHead = new TextDecoder('latin1').decode(bytes.subarray(0, 2048));
+  const fromMeta = /<meta[^>]+charset=["']?([\w-]+)/i.exec(htmlHead)?.[1];
+  for (const label of [fromHeader, fromProlog, fromMeta, 'utf-8']) {
     if (!label) continue;
     try {
       return new TextDecoder(label).decode(bytes);

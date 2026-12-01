@@ -41,6 +41,10 @@ Ausgehende Abrufe gehen nur an öffentliche Adressen: private, lokale und Link-L
 
 HTTPS endet am Reverse Proxy. Damit die App die echte Client-Adresse sieht, `TRUST_PROXY` auf die Adresse des Proxys setzen (IP oder CIDR, mehrere kommagetrennt). Ohne diese Einstellung vertraut die App keinen `X-Forwarded-*`-Headern.
 
+## Speicherbedarf
+
+Datenbank und Bilder liegen im Volume `/data`. Bilder werden verkleinert (WebP, höchstens 1200 px) und brauchen im Mittel etwa 50–100 kB. Wie lange Einträge und Bilder aufbewahrt werden, stellt jeder Nutzer unter **Verwaltung › Einstellungen** ein (Standard je 30 Tage). Der Bereinigungslauf läuft stündlich.
+
 ## Updates und Migrationen
 
 Das Docker-Management zieht neue Images selbst. Beim Start führt die App offene Datenbankmigrationen aus. Vorher legt sie eine Kopie der Datenbank unter `/data/backups/rss-gucker-<zeitpunkt>-vor-migration.db` an.

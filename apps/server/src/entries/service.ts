@@ -4,12 +4,13 @@ import type { Db } from '../db/client.js';
 import { categories, entries, feeds } from '../db/schema.js';
 import { notFound } from '../lib/errors.js';
 
-export type EntrySort = 'published' | 'seen' | 'read';
+export type EntrySort = 'published' | 'seen' | 'read' | 'later';
 
 export interface EntryQuery {
   state?: EntryState | undefined;
   feedId?: number | undefined;
   categoryId?: number | undefined;
+  readLater?: boolean | undefined;
   sort: EntrySort;
   limit: number;
   cursor?: string | undefined;
@@ -19,7 +20,10 @@ const sortKeys: Record<EntrySort, SQL<number>> = {
   published: sql<number>`coalesce(${entries.publishedAt}, ${entries.fetchedAt})`,
   seen: sql<number>`coalesce(${entries.seenAt}, ${entries.readAt}, ${entries.fetchedAt})`,
   read: sql<number>`coalesce(${entries.readAt}, ${entries.fetchedAt})`,
+  later: sql<number>`coalesce(${entries.readLaterAt}, ${entries.fetchedAt})`,
 };
+
+export const imagePath = (id: number | null) => (id ? `/api/images/${id}` : null);
 
 function encodeCursor(sortKey: number, id: number): string {
   return Buffer.from(`${sortKey}:${id}`).toString('base64url');
@@ -34,7 +38,12 @@ function decodeCursor(cursor: string): { sortKey: number; id: number } | null {
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
-function toEntry(e: typeof entries.$inferSelect, feedTitle: string, categoryId: number): Entry {
+function toEntry(
+  e: typeof entries.$inferSelect,
+  feedTitle: string,
+  categoryId: number,
+  feedIconId: number | null,
+): Entry {
   return {
     id: e.id,
     feedId: e.feedId,
@@ -46,7 +55,8 @@ function toEntry(e: typeof entries.$inferSelect, feedTitle: string, categoryId: 
     publishedAt: iso(e.publishedAt),
     fetchedAt: e.fetchedAt.toISOString(),
     summaryText: e.summaryText,
-    imageUrl: e.imageUrl,
+    imageUrl: imagePath(e.imageId),
+    feedIconUrl: imagePath(feedIconId),
     state: e.state,
     readLater: e.readLater,
   };
@@ -60,6 +70,7 @@ export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
   if (q.feedId) conditions.push(eq(entries.feedId, q.feedId));
   if (q.categoryId) conditions.push(eq(feeds.categoryId, q.categoryId));
   if (q.state) conditions.push(eq(entries.state, q.state));
+  if (q.readLater !== undefined) conditions.push(eq(entries.readLater, q.readLater));
   const cursor = q.cursor ? decodeCursor(q.cursor) : null;
   if (cursor) {
     conditions.push(
@@ -68,7 +79,13 @@ export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
   }
 
   const rows = db
-    .select({ entry: entries, sortKey, feedTitle, categoryId: feeds.categoryId })
+    .select({
+      entry: entries,
+      sortKey,
+      feedTitle,
+      categoryId: feeds.categoryId,
+      iconId: feeds.iconImageId,
+    })
     .from(entries)
     .innerJoin(feeds, eq(feeds.id, entries.feedId))
     .where(and(...conditions))
@@ -85,7 +102,7 @@ export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
       .where(eq(entries.userId, userId))
       .get()?.id ?? 0;
   return {
-    items: page.map((r) => toEntry(r.entry, r.feedTitle, r.categoryId)),
+    items: page.map((r) => toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId)),
     nextCursor: rows.length > q.limit && last ? encodeCursor(last.sortKey, last.entry.id) : null,
     snapshotId,
   };
@@ -96,6 +113,7 @@ export function getEntry(db: Db, userId: number, id: number): EntryDetail {
     .select({
       entry: entries,
       feedTitle,
+      iconId: feeds.iconImageId,
       siteUrl: feeds.siteUrl,
       categoryId: categories.id,
       categoryName: categories.name,
@@ -108,14 +126,47 @@ export function getEntry(db: Db, userId: number, id: number): EntryDetail {
     .get();
   if (!row) throw notFound('Eintrag');
   return {
-    ...toEntry(row.entry, row.feedTitle, row.categoryId),
-    html: row.entry.summaryHtml,
+    ...toEntry(row.entry, row.feedTitle, row.categoryId, row.iconId),
+    html: row.entry.contentHtml ?? row.entry.summaryHtml,
+    fulltextStatus: row.entry.fulltextStatus,
     siteUrl: row.siteUrl,
     categoryName: row.categoryName,
     categoryColor: row.categoryColor,
     seenAt: iso(row.entry.seenAt),
     readAt: iso(row.entry.readAt),
   };
+}
+
+/** Einträge in gegebener Reihenfolge laden (z. B. Suchtreffer). */
+export function loadEntries(db: Db, userId: number, ids: number[]): Entry[] {
+  if (ids.length === 0) return [];
+  const rows = db
+    .select({ entry: entries, feedTitle, categoryId: feeds.categoryId, iconId: feeds.iconImageId })
+    .from(entries)
+    .innerJoin(feeds, eq(feeds.id, entries.feedId))
+    .where(and(eq(entries.userId, userId), inArray(entries.id, ids)))
+    .all();
+  const byId = new Map(
+    rows.map((r) => [r.entry.id, toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId)]),
+  );
+  return ids.map((id) => byId.get(id)).filter((e): e is Entry => !!e);
+}
+
+/** „Später lesen“ setzen oder aufheben. Solche Einträge sind von der Löschung ausgenommen. */
+export function setReadLater(
+  db: Db,
+  userId: number,
+  id: number,
+  value: boolean,
+  now = new Date(),
+): boolean {
+  const res = db
+    .update(entries)
+    .set({ readLater: value, readLaterAt: value ? now : null })
+    .where(and(eq(entries.userId, userId), eq(entries.id, id), ne(entries.readLater, value)))
+    .run();
+  if (res.changes === 0) getEntry(db, userId, id);
+  return res.changes > 0;
 }
 
 /** Ungelesen → gesehen (nur ungelesene; gelesene werden nicht zurückgestuft). */

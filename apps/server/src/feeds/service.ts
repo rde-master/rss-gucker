@@ -61,6 +61,7 @@ export class FeedService {
       errorCount: f.errorCount,
       lastError: f.lastError,
       entryCount: row.entryCount,
+      iconUrl: f.iconImageId ? `/api/images/${f.iconImageId}` : null,
       createdAt: f.createdAt.toISOString(),
     };
   }

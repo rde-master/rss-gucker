@@ -4,7 +4,13 @@ import { LayoutGroup, motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { errorMessage } from '../../lib/api';
-import { fetchEntryPage, markAllRead, SeenQueue, type ListParams } from '../../lib/entries';
+import {
+  fetchEntryPage,
+  markAllRead,
+  SeenQueue,
+  setReadLater,
+  type ListParams,
+} from '../../lib/entries';
 import { keys, useCategories, useEntryCounts, useMe, useUpdateSettings } from '../../lib/queries';
 import { useConfirm } from '../ConfirmDialog';
 import { Button, EmptyState, ErrorText, Spinner } from '../ui';
@@ -28,8 +34,10 @@ interface Group {
   items: Entry[];
 }
 
-/** Bilder kommen erst ab Phase 4 aus dem eigenen Zwischenspeicher. */
-const imageSrc = (_entry: Entry): string | null => null;
+interface Override {
+  state?: EntryState;
+  readLater?: boolean;
+}
 
 const FALLBACK_COLOR = '#a8a29e';
 
@@ -79,7 +87,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 export function EntryList(props: EntryListProps) {
-  const { state, sort, view, trackSeen, allowMarkAll } = props;
+  const { state, readLater, sort, view, trackSeen, allowMarkAll } = props;
   const qc = useQueryClient();
   const navigate = useNavigate();
   const me = useMe();
@@ -90,19 +98,28 @@ export function EntryList(props: EntryListProps) {
 
   const [viewMode, setViewMode] = useState<ViewMode>(me.data?.settings.viewMode ?? 'list');
   const [grouping, setGrouping] = useState<Grouping>(me.data?.settings.grouping ?? 'date');
-  const [overrides, setOverrides] = useState<Map<number, EntryState>>(() => new Map());
+  const [overrides, setOverrides] = useState<Map<number, Override>>(() => new Map());
   const [selected, setSelected] = useState(-1);
   const [popupId, setPopupId] = useState<number | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const queryKey = useMemo(
-    () => [...keys.entries, state, sort, view] as const,
-    [state, sort, view],
+    () => [...keys.entries, state ?? 'alle', readLater ?? 'egal', sort, view] as const,
+    [state, readLater, sort, view],
   );
   const query = useInfiniteQuery({
     queryKey,
-    queryFn: ({ pageParam }) => fetchEntryPage({ state, sort, view }, pageParam),
+    queryFn: ({ pageParam }) =>
+      fetchEntryPage(
+        {
+          ...(state ? { state } : {}),
+          ...(readLater !== undefined ? { readLater } : {}),
+          sort,
+          view,
+        },
+        pageParam,
+      ),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
     // Die Liste bleibt bis zum nächsten Laden/Aktualisieren stehen.
@@ -137,9 +154,27 @@ export function EntryList(props: EntryListProps) {
   }, [grouping, items, categories.data]);
   const displayOrder = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
-  const effectiveState = useCallback((e: Entry) => overrides.get(e.id) ?? e.state, [overrides]);
+  const effectiveState = useCallback(
+    (e: Entry) => overrides.get(e.id)?.state ?? e.state,
+    [overrides],
+  );
+  const effectiveLater = useCallback(
+    (e: Entry) => overrides.get(e.id)?.readLater ?? e.readLater,
+    [overrides],
+  );
+  /** Gedimmt, sobald ein Eintrag nicht mehr zur Liste passt (bleibt bis zum Neuladen stehen). */
+  const isDimmed = useCallback(
+    (e: Entry) =>
+      state
+        ? effectiveState(e) !== state
+        : readLater !== undefined && effectiveLater(e) !== readLater,
+    [state, readLater, effectiveState, effectiveLater],
+  );
   const setEntryState = useCallback((id: number, next: EntryState) => {
-    setOverrides((prev) => new Map(prev).set(id, next));
+    setOverrides((prev) => new Map(prev).set(id, { ...prev.get(id), state: next }));
+  }, []);
+  const setEntryLater = useCallback((id: number, value: boolean) => {
+    setOverrides((prev) => new Map(prev).set(id, { ...prev.get(id), readLater: value }));
   }, []);
 
   // ---- Gesehen-Erkennung ------------------------------------------------------
@@ -148,7 +183,7 @@ export function EntryList(props: EntryListProps) {
   const visibleOnce = useRef(new Set<number>());
   const elements = useRef(new Map<number, HTMLElement>());
   const observerRef = useRef<IntersectionObserver | null>(null);
-  const stateRef = useRef<{ items: Entry[]; overrides: Map<number, EntryState> }>({
+  const stateRef = useRef<{ items: Entry[]; overrides: Map<number, Override> }>({
     items,
     overrides,
   });
@@ -159,7 +194,7 @@ export function EntryList(props: EntryListProps) {
   const markSeenLocally = useCallback(
     (id: number) => {
       const entry = stateRef.current.items.find((e) => e.id === id);
-      const current = stateRef.current.overrides.get(id) ?? entry?.state;
+      const current = stateRef.current.overrides.get(id)?.state ?? entry?.state;
       if (current !== 'unread') return;
       setEntryState(id, 'seen');
       queue.add(id);
@@ -348,6 +383,19 @@ export function EntryList(props: EntryListProps) {
             openAt(current);
           }
           break;
+        case 's': {
+          const entry = displayOrder[current];
+          if (entry) {
+            e.preventDefault();
+            const next = !effectiveLater(entry);
+            setEntryLater(entry.id, next);
+            setReadLater(entry.id, next).catch((error: unknown) => {
+              setEntryLater(entry.id, !next);
+              setActionError(errorMessage(error));
+            });
+          }
+          break;
+        }
         case 'g':
           e.preventDefault();
           changeGrouping(grouping === 'date' ? 'category' : 'date');
@@ -383,6 +431,8 @@ export function EntryList(props: EntryListProps) {
     changeViewMode,
     refresh,
     navigate,
+    effectiveLater,
+    setEntryLater,
   ]);
 
   // ---- Darstellung --------------------------------------------------------------
@@ -503,8 +553,8 @@ export function EntryList(props: EntryListProps) {
                       entry={entry}
                       mode={viewMode}
                       color={colorOf(entry.categoryId)}
-                      imageSrc={imageSrc(entry)}
-                      dimmed={effectiveState(entry) !== state}
+                      dimmed={isDimmed(entry)}
+                      readLater={effectiveLater(entry)}
                       selected={index === selected}
                       onOpen={() => openAt(index)}
                     />
@@ -537,6 +587,7 @@ export function EntryList(props: EntryListProps) {
         onClose={closePopup}
         onClosed={onPopupClosed}
         onStateChange={setEntryState}
+        onReadLaterChange={setEntryLater}
       />
       <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
       {confirmElement}

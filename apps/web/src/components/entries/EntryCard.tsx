@@ -8,9 +8,8 @@ export interface EntryCardProps {
   entry: Entry;
   mode: ViewMode;
   color: string;
-  /** Bildadresse aus dem eigenen Zwischenspeicher (ab Phase 4); null = Layout ohne Bild. */
-  imageSrc: string | null;
   dimmed: boolean;
+  readLater: boolean;
   selected: boolean;
   onOpen: () => void;
   /** Meldet das DOM-Element an (Gesehen-Erkennung, Fokus); stabil halten. */
@@ -26,18 +25,44 @@ function Meta({ entry }: { entry: Entry }) {
   );
 }
 
+export function BookmarkIcon({
+  className,
+  label,
+  filled = true,
+}: {
+  className?: string;
+  label?: string;
+  filled?: boolean;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2"
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** Eintrag in Listen- oder Kachelform, umrandet in der Farbe seiner Kategorie. */
 export function EntryCard({
   entry,
   mode,
   color,
-  imageSrc,
   dimmed,
+  readLater,
   selected,
   onOpen,
   register,
 }: EntryCardProps) {
   const id = entry.id;
+  const imageSrc = entry.imageUrl;
   const ref = useCallback((el: HTMLElement | null) => register(id, el), [register, id]);
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -51,8 +76,19 @@ export function EntryCard({
 
   const header = (
     <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
-      <FeedIcon title={entry.feedTitle} color={color} className="size-5 text-[10px]" />
+      <FeedIcon
+        title={entry.feedTitle}
+        color={color}
+        iconUrl={entry.feedIconUrl}
+        className="size-5 text-[10px]"
+      />
       <span className="min-w-0 flex-1 truncate font-medium">{entry.feedTitle}</span>
+      {readLater && (
+        <BookmarkIcon
+          className="size-4 shrink-0 text-brand-600 dark:text-brand-500"
+          label="Später lesen"
+        />
+      )}
       <Meta entry={entry} />
     </div>
   );

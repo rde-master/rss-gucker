@@ -1,5 +1,20 @@
-import { themeLabels, themes, type Theme } from '@rss-gucker/shared';
-import { Card, ErrorText, Field, PageHeader, Select, SuccessText } from '../../components/ui';
+import {
+  RETENTION_MAX_DAYS,
+  RETENTION_MIN_DAYS,
+  themeLabels,
+  themes,
+  type Theme,
+} from '@rss-gucker/shared';
+import { useState } from 'react';
+import {
+  Card,
+  ErrorText,
+  Field,
+  Input,
+  PageHeader,
+  Select,
+  SuccessText,
+} from '../../components/ui';
 import { errorMessage } from '../../lib/api';
 import { formatInterval, intervalOptions } from '../../lib/format';
 import { useMe, useUpdateSettings } from '../../lib/queries';
@@ -10,7 +25,21 @@ export function SettingsPage() {
   const update = useUpdateSettings();
   const { setTheme } = useTheme();
   const settings = me.data?.settings;
+  const [entryDays, setEntryDays] = useState<string | null>(null);
+  const [imageDays, setImageDays] = useState<string | null>(null);
   if (!settings) return null;
+
+  const saveDays = (
+    field: 'entryRetentionDays' | 'imageRetentionDays',
+    raw: string | null,
+    reset: () => void,
+  ) => {
+    if (raw === null) return;
+    const value = Number(raw);
+    if (Number.isInteger(value) && value !== settings[field])
+      update.mutate({ [field]: value }, { onSuccess: reset });
+    else reset();
+  };
 
   return (
     <section>
@@ -50,6 +79,37 @@ export function SettingsPage() {
             </Select>
           )}
         </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            label="Einträge aufbewahren (Tage)"
+            hint="Ab dem Abruf; „Später lesen“ bleibt immer erhalten."
+          >
+            {(id) => (
+              <Input
+                id={id}
+                type="number"
+                min={RETENTION_MIN_DAYS}
+                max={RETENTION_MAX_DAYS}
+                value={entryDays ?? settings.entryRetentionDays}
+                onChange={(e) => setEntryDays(e.target.value)}
+                onBlur={() => saveDays('entryRetentionDays', entryDays, () => setEntryDays(null))}
+              />
+            )}
+          </Field>
+          <Field label="Bilder aufbewahren (Tage)" hint="Danach erscheint der Eintrag ohne Bild.">
+            {(id) => (
+              <Input
+                id={id}
+                type="number"
+                min={RETENTION_MIN_DAYS}
+                max={RETENTION_MAX_DAYS}
+                value={imageDays ?? settings.imageRetentionDays}
+                onChange={(e) => setImageDays(e.target.value)}
+                onBlur={() => saveDays('imageRetentionDays', imageDays, () => setImageDays(null))}
+              />
+            )}
+          </Field>
+        </div>
         <ErrorText>{update.isError && errorMessage(update.error)}</ErrorText>
         <SuccessText>{update.isSuccess && 'Gespeichert.'}</SuccessText>
       </Card>

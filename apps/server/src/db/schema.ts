@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+  type AnySQLiteColumn,
+} from 'drizzle-orm/sqlite-core';
 
 const createdAt = () =>
   integer('created_at', { mode: 'timestamp_ms' })
@@ -109,6 +118,11 @@ export const feeds = sqliteTable(
     nextFetchAt: integer('next_fetch_at', { mode: 'timestamp_ms' }),
     errorCount: integer('error_count').notNull().default(0),
     lastError: text('last_error'),
+    /** Zwischengespeichertes Feed-Icon. */
+    iconImageId: integer('icon_image_id').references((): AnySQLiteColumn => images.id, {
+      onDelete: 'set null',
+    }),
+    iconCheckedAt: integer('icon_checked_at', { mode: 'timestamp_ms' }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -139,11 +153,25 @@ export const entries = sqliteTable(
     /** Bereinigtes HTML des Anrisses bzw. Inhalts aus dem Feed. */
     summaryHtml: text('summary_html'),
     summaryText: text('summary_text'),
+    /** Bildadresse aus dem Feed bzw. og:image (Quelle, wird nie direkt ausgeliefert). */
     imageUrl: text('image_url'),
+    /** Zwischengespeichertes, verkleinertes Bild. */
+    imageId: integer('image_id').references((): AnySQLiteColumn => images.id, {
+      onDelete: 'set null',
+    }),
+    /** Volltext (bereinigt) bzw. Anriss als Ersatz, dazu Markdown und reiner Text. */
+    contentHtml: text('content_html'),
+    contentMarkdown: text('content_markdown'),
+    contentText: text('content_text'),
+    /** pending: noch nicht verarbeitet; done: Volltext; fallback: nur Anriss; none: kein Link. */
+    fulltextStatus: text('fulltext_status', { enum: ['pending', 'done', 'fallback', 'none'] })
+      .notNull()
+      .default('pending'),
     state: text('state', { enum: ['unread', 'seen', 'read'] })
       .notNull()
       .default('unread'),
     readLater: integer('read_later', { mode: 'boolean' }).notNull().default(false),
+    readLaterAt: integer('read_later_at', { mode: 'timestamp_ms' }),
     seenAt: integer('seen_at', { mode: 'timestamp_ms' }),
     readAt: integer('read_at', { mode: 'timestamp_ms' }),
   },
@@ -151,6 +179,46 @@ export const entries = sqliteTable(
     uniqueIndex('entries_feed_dedup_unique').on(t.feedId, t.dedupHash),
     index('entries_user_state_idx').on(t.userId, t.state, t.publishedAt),
     index('entries_feed_idx').on(t.feedId, t.publishedAt),
+    index('entries_fulltext_idx').on(t.fulltextStatus),
+    index('entries_retention_idx').on(t.userId, t.readLater, t.fetchedAt),
+  ],
+);
+
+/** Kennzeichen gelöschter Einträge, damit sie beim nächsten Abruf nicht wieder auftauchen. */
+export const entryTombstones = sqliteTable(
+  'entry_tombstones',
+  {
+    feedId: integer('feed_id')
+      .notNull()
+      .references(() => feeds.id, { onDelete: 'cascade' }),
+    dedupHash: text('dedup_hash').notNull(),
+    deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.feedId, t.dedupHash] })],
+);
+
+/** Zwischengespeicherte Bilder (Eintragsbilder und Feed-Icons) im Volume. */
+export const images = sqliteTable(
+  'images',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['entry', 'icon'] }).notNull(),
+    /** SHA-256 der Quelladresse (Wiederverwendung innerhalb eines Nutzers). */
+    sourceHash: text('source_hash').notNull(),
+    sourceUrl: text('source_url').notNull(),
+    fileName: text('file_name').notNull(),
+    contentType: text('content_type').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    bytes: integer('bytes').notNull(),
+    fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [
+    uniqueIndex('images_user_kind_source_unique').on(t.userId, t.kind, t.sourceHash),
+    index('images_kind_time_idx').on(t.kind, t.fetchedAt),
   ],
 );
 

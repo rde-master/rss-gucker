@@ -26,6 +26,8 @@ export class Scheduler {
     private readonly http: HttpClient,
     private readonly log: FastifyBaseLogger,
     private readonly concurrency: number,
+    /** Stündliche Wartung (Bereinigungslauf). */
+    private readonly maintenance?: () => Promise<void>,
   ) {}
 
   start(): void {
@@ -75,6 +77,11 @@ export class Scheduler {
       this.lastCleanup = now.getTime();
       const removed = deleteExpiredSessions(this.db, now);
       if (removed > 0) this.log.debug({ removed }, 'Abgelaufene Sitzungen entfernt');
+      try {
+        await this.maintenance?.();
+      } catch (error) {
+        this.log.error({ err: error }, 'Bereinigung fehlgeschlagen');
+      }
     }
 
     const queue = this.dueFeeds(now);

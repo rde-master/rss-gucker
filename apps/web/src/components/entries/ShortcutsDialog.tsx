@@ -8,6 +8,7 @@ const shortcuts: [string[], string][] = [
   [['←', '→'], 'Im Popup zurück / vor'],
   [['v'], 'Extern lesen (im Popup)'],
   [['u'], 'Als ungelesen markieren (im Popup)'],
+  [['s'], 'Später lesen umschalten'],
   [['g'], 'Gruppierung umschalten'],
   [['l'], 'Liste / Kacheln umschalten'],
   [['r'], 'Übersicht aktualisieren'],

@@ -155,6 +155,25 @@ describe('entry states', () => {
     expect(await ids('?state=unread')).toHaveLength(5);
   });
 
+  it('toggles read later and lists those entries by time of marking', async () => {
+    const [a, b] = await ids('?state=unread');
+    expect(
+      (await api('POST', `/api/entries/${b}/read-later`, { value: true })).json(),
+    ).toMatchObject({ readLater: true });
+    await new Promise((r) => setTimeout(r, 5));
+    await api('POST', `/api/entries/${a}/read-later`, { value: true });
+    expect(await ids('?readLater=true&sort=later')).toEqual([a, b]);
+    await api('POST', `/api/entries/${a}/read-later`, { value: false });
+    expect(await ids('?readLater=true&sort=later')).toEqual([b]);
+    // Zustand bleibt unverändert.
+    expect((await api('GET', `/api/entries/${b}`)).json().state).toBe('unread');
+    expect(
+      eventTypes()
+        .filter((e) => e.type === 'entry.read_later')
+        .map((e) => e.value),
+    ).toEqual([1, 1, 0]);
+  });
+
   it('validates input', async () => {
     expect((await api('POST', '/api/entries/seen', { ids: [] })).statusCode).toBe(400);
     expect(

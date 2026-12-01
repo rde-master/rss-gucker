@@ -13,6 +13,7 @@ import {
 import { errorMessage } from '../../lib/api';
 import { formatDateTime, formatInterval, formatRelative } from '../../lib/format';
 import { useCategories, useFeedMutations, useFeeds } from '../../lib/queries';
+import { FeedIcon } from '../../components/entries/FeedIcon';
 import { AddFeedDialog, EditFeedDialog } from './FeedDialogs';
 
 function FeedStatus({ feed }: { feed: Feed }) {
@@ -103,6 +104,12 @@ export function FeedsPage() {
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
+                      <FeedIcon
+                        title={feed.title}
+                        color={category.color}
+                        iconUrl={feed.iconUrl}
+                        className="size-5 text-[10px]"
+                      />
                       <span className="font-medium">{feed.title}</span>
                       <FeedStatus feed={feed} />
                     </div>

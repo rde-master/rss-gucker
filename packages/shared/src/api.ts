@@ -69,9 +69,19 @@ export type ViewMode = (typeof viewModes)[number];
 export const groupings = ['date', 'category'] as const;
 export type Grouping = (typeof groupings)[number];
 
+export const RETENTION_MIN_DAYS = 1;
+export const RETENTION_MAX_DAYS = 365;
+const retentionSchema = z
+  .number()
+  .int()
+  .min(RETENTION_MIN_DAYS, `Mindestens ${RETENTION_MIN_DAYS} Tag`)
+  .max(RETENTION_MAX_DAYS, `Höchstens ${RETENTION_MAX_DAYS} Tage`);
+
 export const updateSettingsRequestSchema = z
   .object({
     fetchIntervalMinutes: intervalSchema,
+    entryRetentionDays: retentionSchema,
+    imageRetentionDays: retentionSchema,
     theme: z.enum(themes),
     viewMode: z.enum(viewModes),
     grouping: z.enum(groupings),
@@ -127,6 +137,8 @@ export interface UserSettings {
   theme: (typeof themes)[number];
   viewMode: ViewMode;
   grouping: Grouping;
+  entryRetentionDays: number;
+  imageRetentionDays: number;
 }
 
 export interface Me {
@@ -177,6 +189,8 @@ export interface Feed {
   errorCount: number;
   lastError: string | null;
   entryCount: number;
+  /** Zwischengespeichertes Feed-Icon (eigene Adresse) oder null. */
+  iconUrl: string | null;
   createdAt: string;
 }
 
@@ -198,14 +212,18 @@ export interface Entry {
   publishedAt: string | null;
   fetchedAt: string;
   summaryText: string | null;
+  /** Bild aus dem eigenen Zwischenspeicher (`/api/images/…`) oder null. */
   imageUrl: string | null;
+  feedIconUrl: string | null;
   state: 'unread' | 'seen' | 'read';
   readLater: boolean;
 }
 
 export interface EntryDetail extends Entry {
-  /** Bereinigtes HTML aus dem Feed (Volltext folgt in Phase 4). */
+  /** Bereinigtes HTML: Volltext, sonst der Anriss aus dem Feed. */
   html: string | null;
+  /** done: Volltext; fallback: nur Anriss; pending: wird noch geladen; none: kein Link. */
+  fulltextStatus: 'pending' | 'done' | 'fallback' | 'none';
   siteUrl: string | null;
   categoryName: string;
   categoryColor: string;
@@ -232,13 +250,41 @@ export const entryStates = ['unread', 'seen', 'read'] as const;
 export type EntryState = (typeof entryStates)[number];
 
 /** Ansichten mit Eintragslisten (für die Nutzungsstatistik). */
-export const entryViews = ['overview', 'seen', 'read'] as const;
+export const entryViews = ['overview', 'seen', 'read', 'later'] as const;
 export type EntryView = (typeof entryViews)[number];
 
 export const markSeenRequestSchema = z.object({
   ids: z.array(z.number().int().positive()).min(1).max(500),
 });
 export type MarkSeenRequest = z.infer<typeof markSeenRequestSchema>;
+
+export const readLaterRequestSchema = z.object({ value: z.boolean() });
+export type ReadLaterRequest = z.infer<typeof readLaterRequestSchema>;
+
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(1, 'Bitte einen Suchbegriff eingeben').max(200),
+  categoryId: z.coerce.number().int().positive().optional(),
+  feedId: z.coerce.number().int().positive().optional(),
+  state: z.enum(['unread', 'seen', 'read', 'later']).optional(),
+  sort: z.enum(['relevance', 'date']).default('relevance'),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  offset: z.coerce.number().int().min(0).max(10_000).default(0),
+});
+export type SearchQuery = z.input<typeof searchQuerySchema>;
+
+/** Markierung der Fundstellen im Ausschnitt (Zeichen aus dem privaten Unicode-Bereich). */
+export const SNIPPET_MARK_START = '\uE000';
+export const SNIPPET_MARK_END = '\uE001';
+
+export interface SearchHit extends Entry {
+  /** Textausschnitt; Treffer zwischen SNIPPET_MARK_START und SNIPPET_MARK_END. */
+  snippet: string;
+}
+
+export interface SearchResult {
+  total: number;
+  items: SearchHit[];
+}
 
 export const markAllReadRequestSchema = z.object({
   maxId: z.number().int().nonnegative(),
@@ -277,6 +323,11 @@ export const eventTypes = [
   'entry.unread',
   'entry.mark_all_read',
   'entry.external_open',
+  'entry.read_later',
+  'entry.fulltext',
+  'entry.deleted',
+  'image.deleted',
+  'search.performed',
   'view.opened',
 ] as const;
 export type EventType = (typeof eventTypes)[number];
