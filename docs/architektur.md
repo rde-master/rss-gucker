@@ -59,7 +59,7 @@ Die Übersicht lädt nur ungelesene Einträge und hält die geladene Liste bis z
 
 ## Volltext, Bilder und Aufbewahrung
 
-Ein Hintergrund-Worker (`content/worker.ts`) verarbeitet neue Einträge: Er lädt die verlinkte Seite, zieht den Artikel mit Mozilla Readability heraus (jsdom ohne Skripte), bereinigt ihn mit DOMPurify und erzeugt mit Turndown eine Markdown-Fassung sowie reinen Text. Ist der Artikel zu kurz oder nicht ladbar, bleibt der Anriss aus dem Feed (`fulltext_status = fallback`).
+Ein Hintergrund-Worker (`content/worker.ts`) verarbeitet neue Einträge: Er lädt die verlinkte Seite, zieht den Artikel mit Mozilla Readability heraus (jsdom ohne Skripte), bereinigt ihn mit DOMPurify und erzeugt mit Turndown eine Markdown-Fassung sowie reinen Text. Ist der Artikel zu kurz oder nicht ladbar, bleibt der Anriss aus dem Feed (`fulltext_status = fallback`). Dasselbe gilt für Cookie-Einwilligungsseiten, die manche Verlage ohne Cookies statt des Artikels ausliefern (z. B. Golem): `isConsentWall()` in `content/fulltext.ts` erkennt sie an der Adresse nach Umleitung (ganze Pfadsegmente bzw. Hostnamen-Teile wie `zustimmung` oder `consent`) oder an typischen Begriffen in kurzen Texten. Ihr Bild wird ebenfalls verworfen, weil es meist das Verlagslogo ist.
 
 Das Eintragsbild stammt aus dem Feed (Enclosure, Media-Tags, erstes Bild im Inhalt), sonst aus `og:image`. Es wird über den abgesicherten HTTP-Client geladen, mit sharp auf höchstens 1200 px verkleinert, als WebP neu kodiert und unter `<DATA_DIR>/images/<nutzer>/` abgelegt. Feed-Icons (64 px PNG, auch aus `.ico`) holt der Worker wöchentlich. Ausgeliefert werden Bilder nur über `GET /api/images/:id` an ihren Besitzer; eingebettete Bilder im Artikeltext werden nicht angezeigt.
 

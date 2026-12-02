@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -294,5 +294,30 @@ describe('content worker, images and icons', () => {
       width: 1200,
       height: 800,
     });
+  });
+
+  it('re-queues entries whose stored full text is a cookie consent dialog', async () => {
+    await worker.processEntries();
+    const consent =
+      'Accept cookies. Visit the site as usual with advertising and tracking. Consent is not possible inside an iFrame.';
+    const wall = entryByTitle('Kurzer Artikel');
+    t.database.db
+      .update(entries)
+      .set({ fulltextStatus: 'done', contentText: consent, contentHtml: `<p>${consent}</p>` })
+      .where(eq(entries.id, wall.id))
+      .run();
+
+    const sql = readFileSync(
+      new URL('../drizzle/0010_entries_refetch_consent_walls.sql', import.meta.url),
+      'utf8',
+    );
+    t.database.sqlite.exec(sql);
+    expect(entryByTitle('Kurzer Artikel').fulltextStatus).toBe('pending');
+    expect(entryByTitle('Langer Artikel').fulltextStatus).toBe('done');
+
+    await worker.processEntries();
+    const repaired = entryByTitle('Kurzer Artikel');
+    expect(repaired.fulltextStatus).toBe('fallback');
+    expect(repaired.contentText).toContain('Kurzer Anriss');
   });
 });
