@@ -93,6 +93,10 @@ export const apiEntrySchema = z
     fetchedAt: z.string(),
     state: entryStateSchema,
     readLater: z.boolean(),
+    filtered: z.boolean().meta({
+      description:
+        'Durch eine Filterregel des Feeds ausgeblendet. Listen liefern solche Einträge nur mit readLater=true; die Suche findet sie.',
+    }),
     feed: z.object({ id: z.number().int(), title: z.string(), url: z.string() }),
     category: z.object({ id: z.number().int(), name: z.string() }),
     imageSourceUrl: z

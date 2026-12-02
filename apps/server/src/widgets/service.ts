@@ -117,7 +117,11 @@ export function deleteWidget(db: Db, userId: number, id: number): void {
 /** Anzahl ungelesener Einträge für den Filter eines Widgets. */
 export function widgetCount(db: Db, userId: number, id: number, now = new Date()): WidgetCount {
   const row = getRow(db, userId, id);
-  const conditions = [eq(entries.userId, userId), eq(entries.state, 'unread')];
+  const conditions = [
+    eq(entries.userId, userId),
+    eq(entries.state, 'unread'),
+    eq(entries.filtered, false),
+  ];
   if (row.filterType === 'feed' && row.filterId) conditions.push(eq(entries.feedId, row.filterId));
   if (row.filterType === 'category' && row.filterId)
     conditions.push(eq(feeds.categoryId, row.filterId));

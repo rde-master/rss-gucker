@@ -19,6 +19,8 @@ export interface EntryQuery {
   feedId?: number | undefined;
   categoryId?: number | undefined;
   readLater?: boolean | undefined;
+  /** true: nur gefilterte Einträge (Ansicht „Gefiltert“). */
+  filtered?: boolean | undefined;
   sort: EntrySort;
   limit: number;
   cursor?: string | undefined;
@@ -73,6 +75,7 @@ function toEntry(
     feedIconUrl: imagePath(feedIconId),
     state: e.state,
     readLater: e.readLater,
+    filtered: e.filtered,
     aiRelevance,
   };
 }
@@ -86,6 +89,9 @@ export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
   if (q.categoryId) conditions.push(eq(feeds.categoryId, q.categoryId));
   if (q.state) conditions.push(eq(entries.state, q.state));
   if (q.readLater !== undefined) conditions.push(eq(entries.readLater, q.readLater));
+  if (q.filtered) conditions.push(eq(entries.filtered, true));
+  // Gefilterte Einträge bleiben ausgeblendet – außer selbst vorgemerkte unter „Später lesen“.
+  else if (q.readLater !== true) conditions.push(eq(entries.filtered, false));
   const cursor = q.cursor ? decodeCursor(q.cursor) : null;
   if (cursor) {
     conditions.push(
@@ -262,6 +268,7 @@ export function markAllRead(
   const conditions: SQL[] = [
     eq(entries.userId, userId),
     eq(entries.state, 'unread'),
+    eq(entries.filtered, false),
     lte(entries.id, opts.maxId),
   ];
   if (opts.categoryId) {
@@ -287,7 +294,9 @@ export function countUnread(db: Db, userId: number): EntryCounts {
     .select({ categoryId: feeds.categoryId, n: sql<number>`count(*)` })
     .from(entries)
     .innerJoin(feeds, eq(feeds.id, entries.feedId))
-    .where(and(eq(entries.userId, userId), eq(entries.state, 'unread')))
+    .where(
+      and(eq(entries.userId, userId), eq(entries.state, 'unread'), eq(entries.filtered, false)),
+    )
     .groupBy(feeds.categoryId)
     .all();
   const byCategory: Record<number, number> = {};
@@ -304,9 +313,16 @@ export function countUnread(db: Db, userId: number): EntryCounts {
     .from(entries)
     .where(and(eq(entries.userId, userId), eq(entries.readLater, true)))
     .get();
+  const filtered =
+    db
+      .select({ n: sql<number>`count(*)` })
+      .from(entries)
+      .where(and(eq(entries.userId, userId), eq(entries.filtered, true)))
+      .get()?.n ?? 0;
   return {
     unread,
     byCategory,
     readLater: { total: later?.total ?? 0, unread: later?.unread ?? 0 },
+    filtered,
   };
 }
