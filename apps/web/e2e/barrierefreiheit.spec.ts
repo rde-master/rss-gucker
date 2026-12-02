@@ -34,6 +34,7 @@ for (const scheme of ['light', 'dark'] as const) {
         '/gesehen',
         '/gelesen',
         '/spaeter',
+        '/gefiltert',
         '/suche?q=wenige',
         '/statistik',
         '/mehr',
@@ -59,6 +60,14 @@ for (const scheme of ['light', 'dark'] as const) {
       // Einblend-Animation abwarten (sonst misst axe halbtransparente Farben).
       await page.waitForTimeout(400);
       expect(await violations(page), 'Popup').toEqual([]);
+
+      await page.goto('/verwaltung/feeds');
+      await page.getByRole('button', { name: 'Bearbeiten' }).click();
+      const feedDialog = page.getByRole('dialog', { name: 'Feed bearbeiten' });
+      await feedDialog.getByRole('button', { name: 'Regel hinzufügen' }).click();
+      await page.waitForTimeout(400);
+      expect(await violations(page), 'Feed bearbeiten mit Filterregel').toEqual([]);
+      await feedDialog.getByRole('button', { name: 'Abbrechen' }).click();
 
       await pretendOlderVersion(page);
       await page.goto('/verwaltung/feeds');

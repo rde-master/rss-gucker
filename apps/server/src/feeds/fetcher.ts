@@ -5,6 +5,7 @@ import { recordEvent } from '../events/record.js';
 import { HttpError, type HttpClient, type HttpResult } from '../net/http-client.js';
 import { tombstonedHashes } from '../retention/cleanup.js';
 import { dedupHash } from './dedup.js';
+import { matchesFilters } from './filters.js';
 import { FeedParseError, parseFeedBody, type ParseOptions, type ParsedFeed } from './parse.js';
 import { computeNextFetch, parseRetryAfter } from './schedule.js';
 
@@ -69,6 +70,9 @@ export function storeEntries(
   now: Date,
 ): number[] {
   const hashed = parsed.items.map((item) => ({ item, hash: dedupHash(item) }));
+  const rules =
+    db.select({ filters: feeds.filters }).from(feeds).where(eq(feeds.id, feed.id)).get()?.filters ??
+    [];
   // Gelöschte Einträge (Kennzeichen) nicht erneut übernehmen.
   const deleted = tombstonedHashes(
     db,
@@ -94,6 +98,7 @@ export function storeEntries(
           summaryHtml: item.html ?? null,
           summaryText: item.text ?? null,
           imageUrl: item.imageUrl ?? null,
+          filtered: matchesFilters(rules, { title: item.title, summaryText: item.text ?? null }),
         })
         .onConflictDoNothing()
         .returning({ id: entries.id })

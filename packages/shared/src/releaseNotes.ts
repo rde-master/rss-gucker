@@ -18,6 +18,21 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: '1.3.0',
+    date: '2026-12-02',
+    title: 'Filter je Feed',
+    items: [
+      {
+        kind: 'neu',
+        text: 'Unter Verwaltung › Feeds › Bearbeiten lassen sich Filterregeln anlegen, z. B. „Titel beginnt mit Anzeige:“. Passende Einträge verschwinden aus der Übersicht, den Zählern und den Benachrichtigungen – auch bereits abgerufene.',
+      },
+      {
+        kind: 'neu',
+        text: 'Die neue Ansicht „Gefiltert“ in der Seitenleiste (mobil unter „Mehr“) zeigt alle ausgeblendeten Einträge. In der Suche sind sie als „gefiltert“ gekennzeichnet.',
+      },
+    ],
+  },
+  {
     version: '1.2.1',
     date: '2026-12-02',
     title: 'Keine Cookie-Hinweise mehr statt Artikeltext',

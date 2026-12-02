@@ -6,6 +6,7 @@ import { fetchHealth } from '../lib/api';
 import { useLogout, useMe } from '../lib/queries';
 
 const links = [
+  { to: '/gefiltert', label: 'Gefiltert' },
   { to: '/statistik', label: 'Statistik' },
   { to: '/verwaltung/feeds', label: 'Feeds' },
   { to: '/verwaltung/kategorien', label: 'Kategorien' },

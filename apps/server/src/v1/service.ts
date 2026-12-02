@@ -45,6 +45,7 @@ function toApiEntry(r: Row, opts: Options): ApiEntry {
     fetchedAt: e.fetchedAt.toISOString(),
     state: e.state,
     readLater: e.readLater,
+    filtered: e.filtered,
     feed: { id: e.feedId, title: r.feedTitle, url: r.feedUrl },
     category: { id: r.categoryId, name: r.categoryName },
     imageSourceUrl: e.imageUrl,
@@ -80,6 +81,8 @@ export function listApiEntries(db: Db, userId: number, q: z.output<typeof listEn
   if (q.categoryId) c.push(eq(feeds.categoryId, q.categoryId));
   if (q.feedId) c.push(eq(entries.feedId, q.feedId));
   if (q.readLater !== undefined) c.push(eq(entries.readLater, q.readLater));
+  // Gefilterte Einträge nur, wenn selbst unter „Später lesen“ vorgemerkt.
+  if (q.readLater !== true) c.push(eq(entries.filtered, false));
   if (q.from) c.push(gte(when, new Date(q.from).getTime()));
   if (q.to) c.push(lte(when, new Date(q.to).getTime()));
   if (q.sinceId !== undefined) c.push(gt(entries.id, q.sinceId));
@@ -149,7 +152,7 @@ export function searchApiEntries(
   };
 }
 
-const unreadByFeed = sql<number>`(select count(*) from "entries" where "entries"."feed_id" = "feeds"."id" and "entries"."state" = 'unread')`;
+const unreadByFeed = sql<number>`(select count(*) from "entries" where "entries"."feed_id" = "feeds"."id" and "entries"."state" = 'unread' and "entries"."filtered" = 0)`;
 
 export function listApiFeeds(db: Db, userId: number): ApiFeed[] {
   return db
@@ -186,7 +189,7 @@ export function listApiCategories(db: Db, userId: number): ApiCategory[] {
       name: categories.name,
       color: categories.color,
       feedCount: sql<number>`(select count(*) from "feeds" where "feeds"."category_id" = "categories"."id")`,
-      unreadCount: sql<number>`(select count(*) from "entries" join "feeds" on "feeds"."id" = "entries"."feed_id" where "feeds"."category_id" = "categories"."id" and "entries"."state" = 'unread')`,
+      unreadCount: sql<number>`(select count(*) from "entries" join "feeds" on "feeds"."id" = "entries"."feed_id" where "feeds"."category_id" = "categories"."id" and "entries"."state" = 'unread' and "entries"."filtered" = 0)`,
     })
     .from(categories)
     .where(eq(categories.userId, userId))

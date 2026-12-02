@@ -128,6 +128,7 @@ export class Notifier {
             eq(entries.userId, userId),
             inArray(entries.id, [...reasons.keys()]),
             isNull(entries.notifiedAt),
+            eq(entries.filtered, false),
           ),
         )
         .all();

@@ -11,6 +11,8 @@ export interface ListParams {
   /** Zustand der Liste; bei „Später lesen“ nicht gesetzt (dort gilt readLater). */
   state?: EntryState;
   readLater?: boolean;
+  /** Nur durch Filterregeln ausgeblendete Einträge (Ansicht „Gefiltert“). */
+  filtered?: boolean;
   sort: 'published' | 'seen' | 'read' | 'later';
   view: EntryView;
 }
@@ -21,6 +23,7 @@ export function fetchEntryPage(params: ListParams, cursor: string | null): Promi
   const q = new URLSearchParams({ sort: params.sort, view: params.view, limit: String(PAGE_SIZE) });
   if (params.state) q.set('state', params.state);
   if (params.readLater !== undefined) q.set('readLater', String(params.readLater));
+  if (params.filtered) q.set('filtered', 'true');
   if (cursor) q.set('cursor', cursor);
   return api<EntryPage>('GET', `/entries?${q.toString()}`);
 }

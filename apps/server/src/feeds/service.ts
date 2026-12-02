@@ -6,6 +6,7 @@ import { recordEvent } from '../events/record.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { HttpError, type HttpClient } from '../net/http-client.js';
 import { discoverFeeds, normalizeInputUrl } from './discover.js';
+import { applyFilters } from './filters.js';
 import {
   describeFetchError,
   fetchFeed,
@@ -33,6 +34,7 @@ export class FeedService {
         feed: feeds,
         defaultInterval: settings.fetchIntervalMinutes,
         entryCount: sql<number>`(select count(*) from "entries" where "entries"."feed_id" = "feeds"."id")`,
+        filteredCount: sql<number>`(select count(*) from "entries" where "entries"."feed_id" = "feeds"."id" and "entries"."filtered" = 1)`,
         runs7d: sql<number>`(select count(*) from "events" where "events"."feed_id" = "feeds"."id" and "events"."type" = 'feed.fetch' and "events"."created_at" > (unixepoch() - 7 * 86400) * 1000)`,
         errors7d: sql<number>`(select count(*) from "events" where "events"."feed_id" = "feeds"."id" and "events"."type" = 'feed.fetch' and json_extract("events"."meta", '$.ok') = 0 and "events"."created_at" > (unixepoch() - 7 * 86400) * 1000)`,
         lastNewEntry: sql<
@@ -49,6 +51,7 @@ export class FeedService {
     feed: typeof feeds.$inferSelect;
     defaultInterval: number;
     entryCount: number;
+    filteredCount: number;
     runs7d: number;
     errors7d: number;
     lastNewEntry: number | null;
@@ -73,6 +76,8 @@ export class FeedService {
       errorCount: f.errorCount,
       lastError: f.lastError,
       entryCount: row.entryCount,
+      filters: f.filters,
+      filteredCount: row.filteredCount,
       iconUrl: f.iconImageId ? `/api/images/${f.iconImageId}` : null,
       health: {
         runs7d: row.runs7d,
@@ -181,6 +186,7 @@ export class FeedService {
     if (patch.notify !== undefined) set.notify = patch.notify;
     if (patch.intervalMinutes !== undefined) set.intervalMinutes = patch.intervalMinutes;
     if (patch.paused !== undefined) set.paused = patch.paused;
+    if (patch.filters !== undefined) set.filters = patch.filters;
     // Fortsetzen oder neues Intervall: bald wieder abrufen statt alten Termin abzuwarten.
     if (patch.paused === false && current.paused) set.nextFetchAt = new Date();
     if (patch.intervalMinutes !== undefined && current.lastFetchedAt) {
@@ -204,6 +210,8 @@ export class FeedService {
         meta: { fields: Object.keys(set) },
       });
     }
+    // Regeln rückwirkend auf alle vorhandenen Einträge des Feeds anwenden.
+    if (patch.filters !== undefined) applyFilters(this.db, userId, id, patch.filters);
     return this.get(userId, id);
   }
 

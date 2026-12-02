@@ -35,7 +35,7 @@ test('Feed über die Website-Adresse finden, anlegen und Einträge sehen', async
   await expect(row).toContainText('OK');
   await expect(row).toContainText('2 Einträge');
 
-  await page.getByRole('link', { name: 'Übersicht', exact: true }).click();
+  await page.getByRole('link', { name: /^Übersicht/ }).click();
   await expect(page.getByRole('heading', { name: 'Erste Meldung', exact: true })).toBeVisible();
 });
 

@@ -49,6 +49,7 @@ describe('entry states', () => {
       unread: 5,
       byCategory: { [catA]: 3, [catB]: 2 },
       readLater: { total: 0, unread: 0 },
+      filtered: 0,
     });
   });
 
@@ -111,6 +112,7 @@ describe('entry states', () => {
       unread: 3,
       byCategory: { [catA]: 3 },
       readLater: { total: 0, unread: 0 },
+      filtered: 0,
     });
 
     // Snapshot vor dem Eintreffen neuer Einträge: die neueren bleiben ungelesen.

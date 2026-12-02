@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { FeedFilterRule } from '@rss-gucker/shared';
 import {
   index,
   integer,
@@ -132,6 +133,8 @@ export const feeds = sqliteTable(
       onDelete: 'set null',
     }),
     iconCheckedAt: integer('icon_checked_at', { mode: 'timestamp_ms' }),
+    /** Filterregeln (JSON, siehe `feedFiltersSchema`); Treffer werden ausgeblendet. */
+    filters: text('filters', { mode: 'json' }).$type<FeedFilterRule[]>().notNull().default([]),
     createdAt: createdAt(),
   },
   (t) => [
@@ -183,6 +186,8 @@ export const entries = sqliteTable(
       .default('unread'),
     readLater: integer('read_later', { mode: 'boolean' }).notNull().default(false),
     readLaterAt: integer('read_later_at', { mode: 'timestamp_ms' }),
+    /** Durch eine Filterregel des Feeds ausgeblendet (nur unter „Gefiltert“ sichtbar). */
+    filtered: integer('filtered', { mode: 'boolean' }).notNull().default(false),
     /** Zeitpunkt der Benachrichtigung (höchstens eine je Eintrag). */
     notifiedAt: integer('notified_at', { mode: 'timestamp_ms' }),
     seenAt: integer('seen_at', { mode: 'timestamp_ms' }),
@@ -194,6 +199,7 @@ export const entries = sqliteTable(
     index('entries_feed_idx').on(t.feedId, t.publishedAt),
     index('entries_fulltext_idx').on(t.fulltextStatus),
     index('entries_retention_idx').on(t.userId, t.readLater, t.fetchedAt),
+    index('entries_user_filtered_idx').on(t.userId, t.filtered),
   ],
 );
 

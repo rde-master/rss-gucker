@@ -154,6 +154,7 @@ export function useFeedMutations() {
     void qc.invalidateQueries({ queryKey: keys.feeds });
     void qc.invalidateQueries({ queryKey: keys.categories });
     void qc.invalidateQueries({ queryKey: keys.entries });
+    void qc.invalidateQueries({ queryKey: keys.counts });
   };
   return {
     discover: useMutation({

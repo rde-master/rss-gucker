@@ -57,6 +57,12 @@ Die Übersicht lädt nur ungelesene Einträge und hält die geladene Liste bis z
 | `POST /api/entries/mark-all-read` | Alle / pro Kategorie bis `maxId`              |
 | `POST /api/entries/:id/external`  | „Extern lesen“ für die Statistik              |
 
+## Filterregeln
+
+Filterregeln stehen als JSON in `feeds.filters` (Schema `feedFiltersSchema` in `packages/shared`). `matchesFilters()` (`feeds/filters.ts`) prüft Titel bzw. Titel und Anriss mit „beginnt mit“ oder „enthält“, ohne Groß-/Kleinschreibung. Das Ergebnis steht als Kennzeichen `entries.filtered`: `storeEntries()` setzt es beim Abruf, `applyFilters()` bewertet beim Speichern der Regeln alle Einträge des Feeds neu.
+
+Gefilterte Einträge fehlen überall, wo Einträge gelistet oder gezählt werden (Lese-Ansichten, Zähler, „Alle als gelesen“, Benachrichtigungen, Widgets, API- und MCP-Listen). Ausnahmen: die Ansicht „Gefiltert“ (`GET /api/entries?filtered=true`), die Suche und selbst vorgemerkte Einträge unter „Später lesen“. Neue Abfragen über Einträge müssen `filtered = 0` berücksichtigen.
+
 ## Volltext, Bilder und Aufbewahrung
 
 Ein Hintergrund-Worker (`content/worker.ts`) verarbeitet neue Einträge: Er lädt die verlinkte Seite, zieht den Artikel mit Mozilla Readability heraus (jsdom ohne Skripte), bereinigt ihn mit DOMPurify und erzeugt mit Turndown eine Markdown-Fassung sowie reinen Text. Ist der Artikel zu kurz oder nicht ladbar, bleibt der Anriss aus dem Feed (`fulltext_status = fallback`). Dasselbe gilt für Cookie-Einwilligungsseiten, die manche Verlage ohne Cookies statt des Artikels ausliefern (z. B. Golem): `isConsentWall()` in `content/fulltext.ts` erkennt sie an der Adresse nach Umleitung (ganze Pfadsegmente bzw. Hostnamen-Teile wie `zustimmung` oder `consent`) oder an typischen Begriffen in kurzen Texten. Ihr Bild wird ebenfalls verworfen, weil es meist das Verlagslogo ist.

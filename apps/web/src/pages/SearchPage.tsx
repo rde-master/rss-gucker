@@ -236,6 +236,7 @@ export function SearchPage() {
                   <span>
                     {stateLabels[hit.state]}
                     {hit.readLater && ' · vorgemerkt'}
+                    {hit.filtered && ' · gefiltert'}
                   </span>
                   <time
                     dateTime={hit.publishedAt ?? hit.fetchedAt}

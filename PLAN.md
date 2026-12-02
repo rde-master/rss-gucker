@@ -59,6 +59,7 @@ Claude Code prüft zu Beginn von Phase 1 die aktuellen Versionen der Bibliotheke
 - Abrufintervall pro Feed einstellbar. Ist keines gesetzt, gilt das globale Intervall des Nutzers (Standard 30 Minuten).
 - Der Abruf nutzt ETag und Last-Modified, hat Zeitlimits und eine Größenbegrenzung und verlängert bei wiederholten Fehlern die Wartezeit. Fehlerstatus und letzter erfolgreicher Abruf sind in der Feed-Verwaltung sichtbar.
 - Dubletten werden über GUID, ersatzweise über Link und Titel erkannt.
+- **Filterregeln je Feed** (im Dialog „Feed bearbeiten“): Feld „Titel“ oder „Titel/Text“ (Titel oder Anriss), Art „beginnt mit“ oder „enthält“, ohne Beachtung der Groß-/Kleinschreibung; keine regulären Ausdrücke. Höchstens 50 Regeln je Feed. Treffer werden ausgeblendet: nicht in Übersicht, Gesehen, Gelesen, Zählern, „Alle als gelesen“, Benachrichtigungen, Widgets und den Listen von API und MCP. Sichtbar bleiben sie in der Ansicht „Gefiltert“, in der Suche (gekennzeichnet) und unter „Später lesen“, wenn man sie selbst vormerkt. Regeln gelten rückwirkend: Beim Speichern werden alle vorhandenen Einträge des Feeds neu bewertet. Aufbewahrung wie bei allen Einträgen.
 - Nicht im Umfang: OPML, Feeds mit Zugangsdaten, Sonderbehandlung für YouTube, Podcasts oder Reddit.
 
 ### 4.3 Inhalte, Bilder, Aufbewahrung
@@ -95,6 +96,7 @@ Drei Zustände pro Eintrag und Nutzer:
 - **Gesehen:** durchgescrollte Einträge.
 - **Gelesen:** geöffnete Einträge.
 - **Später lesen:** vorgemerkte Einträge.
+- **Gefiltert:** durch Filterregeln ausgeblendete Einträge (siehe 4.2), mit Anzahl in der Seitenleiste; mobil über „Mehr“.
 - **Suche:** Volltextsuche über alle vorhandenen Einträge des Nutzers, filterbar nach Kategorie, Feed und Zustand.
 - **Statistik:** siehe 4.10.
 - **Verwaltung:** Feeds, Kategorien, Einstellungen, Tokens, Widgets, Changelog; für Admins zusätzlich Nutzer und Systemstatus.
@@ -184,23 +186,23 @@ Admins sehen zusätzlich systemweite Werte (Datenbankgröße, Bildspeicher, Abru
 
 ## 5. Datenmodell (Überblick)
 
-| Tabelle            | Inhalt                                                                                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`            | Konto, Rolle, Passwort-Hash, Sperrstatus                                                                                                            |
-| `sessions`         | Anmeldesitzungen                                                                                                                                    |
-| `settings`         | Einstellungen pro Nutzer (Intervall, Fristen, Darstellung, Gruppierung, Thema, Pushover, Stichworte)                                                |
-| `categories`       | Name, Farbe, Reihenfolge, Nutzer                                                                                                                    |
-| `feeds`            | Adresse, Titel, Kategorie, Intervall, Benachrichtigen-Schalter, Abrufstatus, Icon                                                                   |
-| `entries`          | Titel, Link, Autor, Datum, Anriss, Volltext (HTML, Markdown, Text), Bildverweis, Zustand, Später-lesen-Kennzeichen, Zeitstempel der Zustandswechsel |
-| `entries_fts`      | FTS5-Index über Titel und Text                                                                                                                      |
-| `entry_tombstones` | Hashes gelöschter Einträge                                                                                                                          |
-| `images`           | Datei, Größe, Abrufdatum                                                                                                                            |
-| `ai_results`       | Zusammenfassung, Tags, Relevanz, Modell, Zeitpunkt                                                                                                  |
-| `tokens`           | API-Token und Widget-Token (gehasht)                                                                                                                |
-| `widgets`          | gespeicherte Widget-Konfigurationen                                                                                                                 |
-| `events`           | Rohereignisse für die Statistik                                                                                                                     |
-| `stats_daily`      | verdichtete Tageswerte                                                                                                                              |
-| `notifications`    | gesendete Benachrichtigungen                                                                                                                        |
+| Tabelle            | Inhalt                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`            | Konto, Rolle, Passwort-Hash, Sperrstatus                                                                                                       |
+| `sessions`         | Anmeldesitzungen                                                                                                                               |
+| `settings`         | Einstellungen pro Nutzer (Intervall, Fristen, Darstellung, Gruppierung, Thema, Pushover, Stichworte)                                           |
+| `categories`       | Name, Farbe, Reihenfolge, Nutzer                                                                                                               |
+| `feeds`            | Adresse, Titel, Kategorie, Intervall, Benachrichtigen-Schalter, Abrufstatus, Icon, Filterregeln (JSON)                                         |
+| `entries`          | Titel, Link, Autor, Datum, Anriss, Volltext (HTML, Markdown, Text), Bildverweis, Zustand, Später-lesen- und Gefiltert-Kennzeichen, Zeitstempel |
+| `entries_fts`      | FTS5-Index über Titel und Text                                                                                                                 |
+| `entry_tombstones` | Hashes gelöschter Einträge                                                                                                                     |
+| `images`           | Datei, Größe, Abrufdatum                                                                                                                       |
+| `ai_results`       | Zusammenfassung, Tags, Relevanz, Modell, Zeitpunkt                                                                                             |
+| `tokens`           | API-Token und Widget-Token (gehasht)                                                                                                           |
+| `widgets`          | gespeicherte Widget-Konfigurationen                                                                                                            |
+| `events`           | Rohereignisse für die Statistik                                                                                                                |
+| `stats_daily`      | verdichtete Tageswerte                                                                                                                         |
+| `notifications`    | gesendete Benachrichtigungen                                                                                                                   |
 
 Feeds und Einträge gehören immer genau einem Nutzer. Jede Abfrage filtert nach dem Nutzer.
 

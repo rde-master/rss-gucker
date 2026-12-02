@@ -127,6 +127,22 @@ export const createFeedRequestSchema = z.object({
 });
 export type CreateFeedRequest = z.infer<typeof createFeedRequestSchema>;
 
+/** Filterregel je Feed: Treffer werden ausgeblendet und erscheinen nur unter „Gefiltert“. */
+export const feedFilterFields = ['title', 'text'] as const;
+export const feedFilterMatches = ['prefix', 'contains'] as const;
+export const feedFilterRuleSchema = z.object({
+  /** title: nur der Titel; text: Titel oder Anriss. */
+  field: z.enum(feedFilterFields),
+  /** prefix: beginnt mit; contains: enthält. Groß-/Kleinschreibung spielt keine Rolle. */
+  match: z.enum(feedFilterMatches),
+  value: z.string().trim().min(1, 'Bitte einen Suchtext eingeben').max(200),
+});
+export type FeedFilterRule = z.infer<typeof feedFilterRuleSchema>;
+export const MAX_FEED_FILTERS = 50;
+export const feedFiltersSchema = z
+  .array(feedFilterRuleSchema)
+  .max(MAX_FEED_FILTERS, `Höchstens ${MAX_FEED_FILTERS} Filterregeln je Feed`);
+
 export const updateFeedRequestSchema = z
   .object({
     title: z.string().trim().max(200).nullable(),
@@ -134,6 +150,7 @@ export const updateFeedRequestSchema = z
     intervalMinutes: intervalSchema.nullable(),
     notify: z.boolean(),
     paused: z.boolean(),
+    filters: feedFiltersSchema,
   })
   .partial();
 export type UpdateFeedRequest = z.infer<typeof updateFeedRequestSchema>;
@@ -199,6 +216,9 @@ export interface Feed {
   errorCount: number;
   lastError: string | null;
   entryCount: number;
+  /** Filterregeln des Feeds und Anzahl der dadurch ausgeblendeten Einträge. */
+  filters: FeedFilterRule[];
+  filteredCount: number;
   /** Zwischengespeichertes Feed-Icon (eigene Adresse) oder null. */
   iconUrl: string | null;
   /** Abrufe und Fehler der letzten 7 Tage, letzter neuer Eintrag. */
@@ -231,6 +251,8 @@ export interface Entry {
   feedIconUrl: string | null;
   state: 'unread' | 'seen' | 'read';
   readLater: boolean;
+  /** Durch eine Filterregel des Feeds ausgeblendet (nur unter „Gefiltert“ und in der Suche). */
+  filtered: boolean;
   /** Relevanz aus dem KI-Ergebnis (0–100) oder null. */
   aiRelevance: number | null;
 }
@@ -313,13 +335,15 @@ export interface EntryCounts {
   byCategory: Record<number, number>;
   /** „Später lesen“: alle vorgemerkten Einträge und davon ungelesene. */
   readLater: { total: number; unread: number };
+  /** Durch Filterregeln ausgeblendete Einträge. */
+  filtered: number;
 }
 
 export const entryStates = ['unread', 'seen', 'read'] as const;
 export type EntryState = (typeof entryStates)[number];
 
 /** Ansichten mit Eintragslisten (für die Nutzungsstatistik). */
-export const entryViews = ['overview', 'seen', 'read', 'later'] as const;
+export const entryViews = ['overview', 'seen', 'read', 'later', 'filtered'] as const;
 export type EntryView = (typeof entryViews)[number];
 
 export const markSeenRequestSchema = z.object({

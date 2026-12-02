@@ -79,6 +79,21 @@ function ReadLaterBadge() {
   );
 }
 
+/** „Gefiltert“: Anzahl ausgeblendeter Einträge (dezent, kein Handlungsbedarf). */
+function FilteredBadge() {
+  const counts = useEntryCounts();
+  const n = counts.data?.filtered;
+  if (!n) return null;
+  return (
+    <span
+      aria-label={`${n} gefiltert`}
+      className="text-[11px] leading-4 font-semibold text-stone-500 tabular-nums dark:text-stone-400"
+    >
+      {n > 999 ? '999+' : n}
+    </span>
+  );
+}
+
 function navClass({ isActive }: { isActive: boolean }): string {
   const base =
     'block whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-500';
@@ -150,6 +165,7 @@ export function Layout() {
                     {item.label}
                     {item.path === '/' && <UnreadBadge />}
                     {item.path === '/spaeter' && <ReadLaterBadge />}
+                    {item.path === '/gefiltert' && <FilteredBadge />}
                   </span>
                 </NavLink>
               </li>
