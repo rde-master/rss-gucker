@@ -18,6 +18,17 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: '1.2.1',
+    date: '2026-12-02',
+    title: 'Keine Cookie-Hinweise mehr statt Artikeltext',
+    items: [
+      {
+        kind: 'behoben',
+        text: 'Manche Seiten (z. B. Golem) liefern statt des Artikels nur ihren Cookie-Zustimmungsdialog. Dieser Text erscheint nicht mehr als Artikel – stattdessen zeigt RSS Gucker den Anriss aus dem Feed. Bereits betroffene Einträge werden nach dem Update automatisch korrigiert.',
+      },
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-01',
     title: 'Später lesen direkt auf der Karte',
