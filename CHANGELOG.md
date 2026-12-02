@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/rde-master/rss-gucker/compare/v1.2.0...v1.2.1) (2026-12-02)
+
+### Bug Fixes
+
+* **server:** re-process entries that stored a consent dialog as full text ([d20817d](https://github.com/rde-master/rss-gucker/commit/d20817dc5dcbb75ca8c03bdeb21c9e70f2d3e20d))
+* **server:** reject cookie consent pages as article full text ([a5d313c](https://github.com/rde-master/rss-gucker/commit/a5d313c62fee25386d6ba9e10f385349fc5c59ea))
+
 ## [1.2.0](https://github.com/rde-master/rss-gucker/compare/v1.1.0...v1.2.0) (2026-12-01)
 
 ### Features
