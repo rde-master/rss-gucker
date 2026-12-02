@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import type { Category, Feed, FeedCandidate } from '@rss-gucker/shared';
+import {
+  MAX_FEED_FILTERS,
+  type Category,
+  type Feed,
+  type FeedCandidate,
+  type FeedFilterRule,
+} from '@rss-gucker/shared';
 import {
   Badge,
   Button,
@@ -231,6 +237,96 @@ export function AddFeedDialog({
   );
 }
 
+type DraftRule = FeedFilterRule & { key: number };
+let ruleKey = 0;
+const toDraftRules = (rules: FeedFilterRule[]): DraftRule[] =>
+  rules.map((r) => ({ ...r, key: ++ruleKey }));
+
+/** Filterregeln eines Feeds bearbeiten: Feld, Art und Suchtext je Zeile. */
+function FilterRulesEditor({
+  rules,
+  onChange,
+  filteredCount,
+}: {
+  rules: DraftRule[];
+  onChange: (rules: DraftRule[]) => void;
+  filteredCount: number;
+}) {
+  const update = (key: number, patch: Partial<FeedFilterRule>) =>
+    onChange(rules.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium text-stone-700 dark:text-stone-300">Filter</legend>
+      <p className="text-xs text-stone-500 dark:text-stone-400">
+        Treffer erscheinen nicht in der Übersicht, sondern nur unter „Gefiltert“. „Titel/Text“ prüft
+        Titel und Anriss. Die Regeln gelten auch für bereits abgerufene Einträge;
+        Groß-/Kleinschreibung spielt keine Rolle.
+        {filteredCount > 0 && ` Derzeit ${filteredCount} gefiltert.`}
+      </p>
+      {rules.length > 0 && (
+        <ul className="space-y-2">
+          {rules.map((rule, i) => (
+            <li
+              key={rule.key}
+              data-testid="filterregel"
+              className="grid grid-cols-[1fr_1fr_auto] gap-2 rounded-lg border border-stone-200 p-2 dark:border-stone-800"
+            >
+              <Select
+                aria-label={`Regel ${i + 1}: Feld`}
+                value={rule.field}
+                onChange={(e) =>
+                  update(rule.key, { field: e.target.value as FeedFilterRule['field'] })
+                }
+              >
+                <option value="title">Titel</option>
+                <option value="text">Titel/Text</option>
+              </Select>
+              <Select
+                aria-label={`Regel ${i + 1}: Art`}
+                value={rule.match}
+                onChange={(e) =>
+                  update(rule.key, { match: e.target.value as FeedFilterRule['match'] })
+                }
+              >
+                <option value="prefix">beginnt mit</option>
+                <option value="contains">enthält</option>
+              </Select>
+              <Input
+                aria-label={`Regel ${i + 1}: Suchtext`}
+                className="order-4 col-span-3"
+                value={rule.value}
+                maxLength={200}
+                placeholder="z. B. Anzeige:"
+                onChange={(e) => update(rule.key, { value: e.target.value })}
+              />
+              <Button
+                variant="ghost"
+                className="order-3"
+                aria-label={`Regel ${i + 1} entfernen`}
+                title="Regel entfernen"
+                onClick={() => onChange(rules.filter((r) => r.key !== rule.key))}
+              >
+                <span aria-hidden="true" className="text-base leading-none">
+                  ×
+                </span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Button
+        size="sm"
+        disabled={rules.length >= MAX_FEED_FILTERS}
+        onClick={() =>
+          onChange([...rules, { key: ++ruleKey, field: 'title', match: 'prefix', value: '' }])
+        }
+      >
+        Regel hinzufügen
+      </Button>
+    </fieldset>
+  );
+}
+
 export function EditFeedDialog({
   feed,
   onClose,
@@ -247,6 +343,7 @@ export function EditFeedDialog({
     interval: number | null;
     notify: boolean;
     paused: boolean;
+    filters: DraftRule[];
   } | null>(null);
   const current =
     draft ??
@@ -256,6 +353,7 @@ export function EditFeedDialog({
       interval: feed.intervalMinutes,
       notify: feed.notify,
       paused: feed.paused,
+      filters: toDraftRules(feed.filters),
     });
 
   const close = () => {
@@ -277,6 +375,10 @@ export function EditFeedDialog({
         intervalMinutes: current.interval,
         notify: current.notify,
         paused: current.paused,
+        // Leere Zeilen verwerfen.
+        filters: current.filters
+          .filter((r) => r.value.trim())
+          .map(({ field, match, value }) => ({ field, match, value: value.trim() })),
       },
       { onSuccess: close },
     );
@@ -344,6 +446,11 @@ export function EditFeedDialog({
             hint="Pausierte Feeds werden nicht abgerufen."
             checked={current.paused}
             onChange={(e) => set({ paused: e.target.checked })}
+          />
+          <FilterRulesEditor
+            rules={current.filters}
+            onChange={(filters) => set({ filters })}
+            filteredCount={feed.filteredCount}
           />
           <ErrorText>{update.isError && errorMessage(update.error)}</ErrorText>
         </form>

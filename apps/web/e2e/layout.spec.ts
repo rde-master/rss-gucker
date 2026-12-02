@@ -6,6 +6,7 @@ const pages = [
   '/gesehen',
   '/gelesen',
   '/spaeter',
+  '/gefiltert',
   '/suche?q=wenige',
   '/verwaltung/feeds',
   '/verwaltung/kategorien',

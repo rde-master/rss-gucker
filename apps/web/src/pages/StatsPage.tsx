@@ -282,6 +282,7 @@ const viewLabels: Record<string, string> = {
   seen: 'Gesehen',
   read: 'Gelesen',
   later: 'Später lesen',
+  filtered: 'Gefiltert',
 };
 const reasonLabels: Record<string, string> = {
   feed: 'Feed',

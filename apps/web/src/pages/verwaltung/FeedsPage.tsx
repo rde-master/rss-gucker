@@ -157,8 +157,10 @@ export function FeedsPage() {
                       {feed.url}
                     </p>
                     <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                      {feed.entryCount} Einträge · alle{' '}
-                      {formatInterval(feed.effectiveIntervalMinutes)}
+                      {feed.entryCount} Einträge
+                      {feed.filters.length > 0 &&
+                        ` (${feed.filters.length} ${feed.filters.length === 1 ? 'Filterregel' : 'Filterregeln'}, ${feed.filteredCount} gefiltert)`}{' '}
+                      · alle {formatInterval(feed.effectiveIntervalMinutes)}
                       {feed.intervalMinutes === null && ' (Standard)'} · zuletzt erfolgreich{' '}
                       <span title={formatDateTime(feed.lastSuccessAt)}>
                         {formatRelative(feed.lastSuccessAt)}

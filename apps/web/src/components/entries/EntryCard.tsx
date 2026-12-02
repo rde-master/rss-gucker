@@ -88,6 +88,14 @@ export function EntryCard({
         className="size-5 text-[10px]"
       />
       <span className="min-w-0 flex-1 truncate font-medium">{entry.feedTitle}</span>
+      {entry.filtered && (
+        <span
+          title="Durch eine Filterregel des Feeds ausgeblendet"
+          className="shrink-0 rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300"
+        >
+          Gefiltert
+        </span>
+      )}
       {entry.aiRelevance !== null && <AiBadge relevance={entry.aiRelevance} />}
       {onToggleReadLater ? (
         <button

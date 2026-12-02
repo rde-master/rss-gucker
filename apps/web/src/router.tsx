@@ -6,6 +6,7 @@ import { RequireAuth } from './components/RequireAuth';
 import { RouteError } from './components/RouteError';
 import { clearChunkReloadFlag } from './lib/chunkReload';
 import { LaterPage } from './pages/LaterPage';
+import { FilteredPage } from './pages/FilteredPage';
 import { LoginPage } from './pages/LoginPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ReadPage } from './pages/ReadPage';
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
           { path: 'gesehen', element: <SeenPage /> },
           { path: 'gelesen', element: <ReadPage /> },
           { path: 'spaeter', element: <LaterPage /> },
+          { path: 'gefiltert', element: <FilteredPage /> },
           { path: 'suche', lazy: lazyPage(() => import('./pages/SearchPage'), 'SearchPage') },
           { path: 'mehr', lazy: lazyPage(() => import('./pages/MorePage'), 'MorePage') },
           { path: 'statistik', lazy: lazyPage(() => import('./pages/StatsPage'), 'StatsPage') },

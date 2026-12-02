@@ -1,7 +1,15 @@
 import type { Category, Entry, EntryState, Grouping, ViewMode } from '@rss-gucker/shared';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { LayoutGroup, motion } from 'motion/react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useNavigate } from 'react-router';
 import { errorMessage } from '../../lib/api';
 import {
@@ -22,7 +30,7 @@ import { ShortcutsDialog } from './ShortcutsDialog';
 
 export interface EntryListProps extends ListParams {
   title: string;
-  description: string;
+  description: ReactNode;
   /** Übersicht: Einträge beim Herausscrollen nach oben als „gesehen“ markieren. */
   trackSeen: boolean;
   /** „Alle als gelesen markieren“ anbieten. */
@@ -89,7 +97,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 export function EntryList(props: EntryListProps) {
-  const { state, readLater, sort, view, trackSeen, allowMarkAll } = props;
+  const { state, readLater, filtered, sort, view, trackSeen, allowMarkAll } = props;
   const qc = useQueryClient();
   const navigate = useNavigate();
   const me = useMe();
@@ -117,6 +125,7 @@ export function EntryList(props: EntryListProps) {
         {
           ...(state ? { state } : {}),
           ...(readLater !== undefined ? { readLater } : {}),
+          ...(filtered ? { filtered } : {}),
           sort,
           view,
         },
