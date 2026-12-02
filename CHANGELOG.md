@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/rde-master/rss-gucker/compare/v1.2.1...v1.3.0) (2026-12-02)
+
+### Features
+
+* **server:** add per-feed filter rules that hide matching entries ([66ecbe3](https://github.com/rde-master/rss-gucker/commit/66ecbe39df5bdf7e5828f20235bedcf6b06ee2c4))
+* **web:** edit filter rules per feed and add a "Gefiltert" view ([dfdcf52](https://github.com/rde-master/rss-gucker/commit/dfdcf52ba9613ecc44bc1572b31e54a914616afd))
+
 ## [1.2.1](https://github.com/rde-master/rss-gucker/compare/v1.2.0...v1.2.1) (2026-12-02)
 
 ### Bug Fixes
