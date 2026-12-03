@@ -103,7 +103,9 @@ Widget-Konfigurationen (`widgets`) legen Filter (alle, Kategorie, Feed), Beschri
 
 ## PWA und mobile Ansicht
 
-`vite-plugin-pwa` erzeugt Manifest und Service Worker. Der Service Worker hält nur die App-Hülle vor; `/api` und `/mcp` werden nie aus dem Cache beantwortet. Die Registrierung erfolgt über `registerSW.js` (kein Inline-Skript, passend zur CSP). Auf schmalen Bildschirmen gibt es eine untere Navigationsleiste, ein „Mehr“-Menü und ein Vollbild-Popup mit Wischgesten (links/rechts = nächster/vorheriger Eintrag).
+`vite-plugin-pwa` erzeugt Manifest und Service Worker. Der Service Worker hält nur die App-Hülle vor; `/api` und `/mcp` werden nie aus dem Cache beantwortet. Die Registrierung steckt im App-Bundle (`apps/web/src/lib/appUpdate.ts`, kein Inline-Skript, passend zur CSP).
+
+**Neue Versionen in offenen Tabs:** Eine neue `sw.js` wird im Hintergrund installiert und wartet. Ohne Eingriff bliebe sie wartend, bis alle Tabs geschlossen sind. Die offene Seite fragt deshalb alle fünf Minuten, bei der Rückkehr zum Tab und nach einem Verbindungsabbruch nach (`registration.update()`). Liegt eine neue Version bereit, aktiviert die App sie (`SKIP_WAITING`) und lädt neu – aber nur zu einem unauffälligen Zeitpunkt: im Hintergrund, bis 15 Sekunden nach dem Öffnen oder der Rückkehr zum Tab oder beim Wechsel der Ansicht. Solange ein Dialog (z. B. das Artikel-Popup) offen ist oder in einem Eingabefeld Text steht, wird gewartet (`lib/updateScheduler.ts`). Ohne Service Worker (z. B. HTTP ohne TLS) vergleicht die Seite stattdessen die Version aus `/api/health`. Auf schmalen Bildschirmen gibt es eine untere Navigationsleiste, ein „Mehr“-Menü und ein Vollbild-Popup mit Wischgesten (links/rechts = nächster/vorheriger Eintrag).
 
 ## Statistik
 

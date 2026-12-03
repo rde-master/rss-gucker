@@ -8,9 +8,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
-      // Registrierung über eine eigene Datei statt Inline-Skript (strenge CSP).
-      injectRegister: 'script',
+      // Neue Versionen warten, bis die App sie unauffällig aktiviert (src/lib/appUpdate.ts).
+      registerType: 'prompt',
+      // Registrierung in src/lib/appUpdate.ts (kein Inline-Skript, strenge CSP).
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'theme-init.js', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'RSS Gucker',

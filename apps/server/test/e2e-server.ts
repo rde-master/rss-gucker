@@ -6,6 +6,8 @@
  */
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import type { FastifyRequest } from 'fastify';
 import sharp from 'sharp';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
@@ -104,6 +106,23 @@ const app = await buildApp({
   database,
   http: testHttpClient(),
   pushoverBaseUrl: `${feedHost}/1`,
+});
+// Test „Aktualisierung“: Mit dem Cookie e2e-sw=neu liefert der Server eine geänderte sw.js, als
+// wäre eine neue Version eingespielt. Gilt nur für diesen Browserkontext, andere Tests merken nichts.
+const wantsNewWorker = (request: FastifyRequest) =>
+  request.url.split('?')[0] === '/sw.js' && /(^|;\s*)e2e-sw=neu/.test(request.headers.cookie ?? '');
+app.addHook('onRequest', async (request) => {
+  if (!wantsNewWorker(request)) return;
+  delete request.headers['if-none-match'];
+  delete request.headers['if-modified-since'];
+});
+app.addHook('onSend', async (request, reply, payload) => {
+  if (!wantsNewWorker(request) || !(payload instanceof Readable)) return payload;
+  const chunks: Buffer[] = [];
+  for await (const chunk of payload) chunks.push(Buffer.from(chunk));
+  reply.removeHeader('content-length');
+  reply.removeHeader('etag');
+  return `${Buffer.concat(chunks).toString()}\n// neue Version`;
 });
 await app.listen({ port: config.port, host: config.host });
 // Volltext und Bilder im Hintergrund verarbeiten (der Feed-Scheduler bleibt aus).
