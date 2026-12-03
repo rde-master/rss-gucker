@@ -93,6 +93,7 @@ Drei Zustände pro Eintrag und Nutzer:
   - Umschalter Gruppierung: alles gemischt nach Datum oder nach Kategorie gruppiert. Beim Umschalten fliegen die Karten animiert an ihren neuen Platz.
   - Beide Einstellungen werden pro Nutzer serverseitig gespeichert.
   - Einträge ohne Bild erhalten ein eigenes Layout mit Text und Feed-Icon.
+  - **Doppelte Beiträge:** Steht ein Eintrag mit genau gleichem Titel auch in anderen Feeds, zeigt die Karte oben rechts ein Symbol mit der Anzahl der Feeds. Bei Hover (mobil per Antippen) erscheint ein Popup mit diesen Feeds und dem jeweiligen Zeitpunkt. Wiederholungen im selben Feed zählen nicht.
 - **Gesehen:** durchgescrollte Einträge.
 - **Gelesen:** geöffnete Einträge.
 - **Später lesen:** vorgemerkte Einträge.

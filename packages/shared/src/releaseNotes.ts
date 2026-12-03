@@ -18,6 +18,21 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: '1.4.0',
+    date: '2026-12-03',
+    title: 'Doppelte Beiträge erkennen',
+    items: [
+      {
+        kind: 'neu',
+        text: 'Steht derselbe Beitrag (gleicher Titel) in mehreren Feeds, zeigt die Karte oben rechts ein Symbol mit der Anzahl. Fährt man mit der Maus darüber – mobil: antippen –, erscheint, in welchen Feeds er noch steht.',
+      },
+      {
+        kind: 'behoben',
+        text: 'Neue Versionen kommen jetzt auch in bereits offenen Tabs an, ohne den Browser zu schließen. Die Seite lädt dafür kurz neu – aber nie mitten im Lesen, sondern beim Wechsel der Ansicht oder wenn der Tab im Hintergrund ist.',
+      },
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-02',
     title: 'Filter je Feed',
