@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0](https://github.com/rde-master/rss-gucker/compare/v1.3.0...v1.4.0) (2026-12-03)
+
+### Features
+
+* **server:** report entries with the same title in other feeds ([4bff5c0](https://github.com/rde-master/rss-gucker/commit/4bff5c097a42bca83ae72e627b33043e32041622))
+* **web:** show a badge with a popup for posts that appear in several feeds ([6b6dc62](https://github.com/rde-master/rss-gucker/commit/6b6dc627259b92460eaf2a418e1157eee1cddbc3))
+
+### Bug Fixes
+
+* **web:** activate new app versions in open tabs without closing the browser ([7600ac5](https://github.com/rde-master/rss-gucker/commit/7600ac5dd150851e532f1f52ed013b1899b608c1))
+* **web:** let new service workers take over immediately and reload quietly ([8395da3](https://github.com/rde-master/rss-gucker/commit/8395da354e63d90cafd53bdd36f1fb0809354407))
+
 ## [1.3.0](https://github.com/rde-master/rss-gucker/compare/v1.2.1...v1.3.0) (2026-12-02)
 
 ### Features
