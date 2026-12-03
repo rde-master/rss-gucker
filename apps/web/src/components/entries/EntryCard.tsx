@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useCallback, useId, type KeyboardEvent } from 'react';
 import { formatDateTime, formatRelative } from '../../lib/format';
 import { AiBadge } from './AiBadge';
+import { DuplicatesBadge } from './DuplicatesBadge';
 import { FeedIcon } from './FeedIcon';
 
 export interface EntryCardProps {
@@ -15,6 +16,8 @@ export interface EntryCardProps {
   onOpen: () => void;
   /** Lesezeichen auf der Karte; ohne Handler wird nur der Zustand angezeigt. */
   onToggleReadLater?: () => void;
+  /** Farbe einer Kategorie (für die Feeds doppelter Beiträge). */
+  colorOf?: (categoryId: number) => string;
   /** Meldet das DOM-Element an (Gesehen-Erkennung, Fokus); stabil halten. */
   register: (id: number, el: HTMLElement | null) => void;
 }
@@ -63,6 +66,7 @@ export function EntryCard({
   selected,
   onOpen,
   onToggleReadLater,
+  colorOf,
   register,
 }: EntryCardProps) {
   const id = entry.id;
@@ -128,6 +132,9 @@ export function EntryCard({
         )
       )}
       <Meta entry={entry} />
+      {entry.duplicates.length > 0 && (
+        <DuplicatesBadge duplicates={entry.duplicates} colorOf={colorOf ?? (() => color)} />
+      )}
     </div>
   );
 

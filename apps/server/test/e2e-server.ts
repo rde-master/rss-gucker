@@ -74,6 +74,14 @@ feeds.route(
   ),
 );
 feeds.route('/wenige.xml', send(manyItems('Wenige', 4), 'application/rss+xml'));
+// Zweite Quelle mit einem Beitrag, der auch in „Wenige“ steht (doppelte Beiträge).
+feeds.route(
+  '/zweitquelle.xml',
+  send(
+    `<?xml version="1.0"?><rss version="2.0"><channel><title>Zweitquelle</title><link>https://example.com/zweit</link><item><guid>zweit-1</guid><title>Wenige Eintrag 1</title><link>https://example.com/zweit/1</link><pubDate>${new Date(Date.UTC(2026, 10, 30, 13)).toUTCString()}</pubDate><description>Dieselbe Meldung aus einer zweiten Quelle.</description></item></channel></rss>`,
+    'application/rss+xml',
+  ),
+);
 
 // Nachgebauter Pushover-Dienst: empfängt Nachrichten und zeigt sie unter /pushover-log.
 const pushoverLog: Record<string, string>[] = [];
