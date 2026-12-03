@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
 import { RouterProvider } from 'react-router';
 import { ApiError } from './lib/api';
+import { startAppUpdates } from './lib/appUpdate';
 import { keys } from './lib/queries';
 import { ThemeProvider } from './lib/theme';
 import { router } from './router';
@@ -28,6 +29,16 @@ const queryClient: QueryClient = new QueryClient({
     },
   },
 });
+
+// Neue Versionen ohne Schließen des Browsers einspielen.
+let lastPath = router.state.location.pathname;
+startAppUpdates((listener) =>
+  router.subscribe((state) => {
+    if (state.navigation.state !== 'idle' || state.location.pathname === lastPath) return;
+    lastPath = state.location.pathname;
+    listener();
+  }),
+);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

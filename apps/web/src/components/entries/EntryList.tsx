@@ -594,6 +594,7 @@ export function EntryList(props: EntryListProps) {
                       selected={index === selected}
                       onOpen={() => openAt(index)}
                       onToggleReadLater={() => toggleLater(entry)}
+                      colorOf={colorOf}
                     />
                   );
                 })}

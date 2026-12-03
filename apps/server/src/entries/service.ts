@@ -3,6 +3,7 @@ import type {
   Entry,
   EntryCounts,
   EntryDetail,
+  EntryDuplicate,
   EntryImage,
   EntryPage,
   EntryState,
@@ -58,6 +59,7 @@ function toEntry(
   categoryId: number,
   feedIconId: number | null,
   aiRelevance: number | null = null,
+  duplicates: EntryDuplicate[] = [],
 ): Entry {
   return {
     id: e.id,
@@ -77,10 +79,66 @@ function toEntry(
     readLater: e.readLater,
     filtered: e.filtered,
     aiRelevance,
+    duplicates,
   };
 }
 
 const feedTitle = sql<string>`coalesce(${feeds.customTitle}, ${feeds.title})`;
+
+/**
+ * Doppelte Beiträge: Einträge mit genau gleichem Titel in anderen Feeds desselben Nutzers.
+ * Je anderem Feed zählt nur der neueste; Einträge im selben Feed (erneut veröffentlicht)
+ * zählen nicht.
+ */
+export function findDuplicates(
+  db: Db,
+  userId: number,
+  items: readonly { id: number; feedId: number; title: string }[],
+): Map<number, EntryDuplicate[]> {
+  const result = new Map<number, EntryDuplicate[]>();
+  const titles = [...new Set(items.map((e) => e.title).filter((t) => t.trim() !== ''))];
+  if (titles.length === 0) return result;
+  const published = sortKeys.published;
+  const rows = db
+    .select({
+      id: entries.id,
+      title: entries.title,
+      feedId: entries.feedId,
+      feedTitle,
+      categoryId: feeds.categoryId,
+      iconId: feeds.iconImageId,
+      publishedAt: published,
+    })
+    .from(entries)
+    .innerJoin(feeds, eq(feeds.id, entries.feedId))
+    .where(and(eq(entries.userId, userId), inArray(entries.title, titles)))
+    .orderBy(desc(published), desc(entries.id))
+    .all();
+  const byTitle = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const list = byTitle.get(row.title) ?? [];
+    list.push(row);
+    byTitle.set(row.title, list);
+  }
+  for (const item of items) {
+    const seenFeeds = new Set([item.feedId]);
+    const duplicates: EntryDuplicate[] = [];
+    for (const row of byTitle.get(item.title) ?? []) {
+      if (seenFeeds.has(row.feedId)) continue;
+      seenFeeds.add(row.feedId);
+      duplicates.push({
+        id: row.id,
+        feedId: row.feedId,
+        feedTitle: row.feedTitle,
+        categoryId: row.categoryId,
+        feedIconUrl: imagePath(row.iconId),
+        publishedAt: new Date(row.publishedAt).toISOString(),
+      });
+    }
+    if (duplicates.length > 0) result.set(item.id, duplicates);
+  }
+  return result;
+}
 
 export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
   const sortKey = sortKeys[q.sort];
@@ -118,6 +176,11 @@ export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
 
   const page = rows.slice(0, q.limit);
   const last = page.at(-1);
+  const duplicates = findDuplicates(
+    db,
+    userId,
+    page.map((r) => r.entry),
+  );
   const snapshotId =
     db
       .select({ id: max(entries.id) })
@@ -125,7 +188,9 @@ export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
       .where(eq(entries.userId, userId))
       .get()?.id ?? 0;
   return {
-    items: page.map((r) => toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId, r.ai)),
+    items: page.map((r) =>
+      toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId, r.ai, duplicates.get(r.entry.id)),
+    ),
     nextCursor: rows.length > q.limit && last ? encodeCursor(last.sortKey, last.entry.id) : null,
     snapshotId,
   };
@@ -148,8 +213,9 @@ export function getEntry(db: Db, userId: number, id: number): EntryDetail {
     .where(and(eq(entries.id, id), eq(entries.userId, userId)))
     .get();
   if (!row) throw notFound('Eintrag');
+  const duplicates = findDuplicates(db, userId, [row.entry]).get(id);
   return {
-    ...toEntry(row.entry, row.feedTitle, row.categoryId, row.iconId),
+    ...toEntry(row.entry, row.feedTitle, row.categoryId, row.iconId, null, duplicates),
     ...(() => {
       const ai = getAiResult(db, userId, id);
       return { ai, aiRelevance: ai?.relevance ?? null };
@@ -180,8 +246,16 @@ export function loadEntries(db: Db, userId: number, ids: number[]): Entry[] {
     .leftJoin(aiResults, eq(aiResults.entryId, entries.id))
     .where(and(eq(entries.userId, userId), inArray(entries.id, ids)))
     .all();
+  const duplicates = findDuplicates(
+    db,
+    userId,
+    rows.map((r) => r.entry),
+  );
   const byId = new Map(
-    rows.map((r) => [r.entry.id, toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId, r.ai)]),
+    rows.map((r) => [
+      r.entry.id,
+      toEntry(r.entry, r.feedTitle, r.categoryId, r.iconId, r.ai, duplicates.get(r.entry.id)),
+    ]),
   );
   return ids.map((id) => byId.get(id)).filter((e): e is Entry => !!e);
 }

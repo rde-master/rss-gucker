@@ -8,9 +8,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      // Neue Versionen übernehmen sofort; die offene Seite lädt zu einem unauffälligen
+      // Zeitpunkt neu (src/lib/appUpdate.ts).
       registerType: 'autoUpdate',
-      // Registrierung über eine eigene Datei statt Inline-Skript (strenge CSP).
-      injectRegister: 'script',
+      // Registrierung in src/lib/appUpdate.ts (kein Inline-Skript, strenge CSP).
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'theme-init.js', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'RSS Gucker',
@@ -42,6 +44,8 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /^\/mcp/],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

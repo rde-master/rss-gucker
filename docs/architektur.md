@@ -63,6 +63,10 @@ Filterregeln stehen als JSON in `feeds.filters` (Schema `feedFiltersSchema` in `
 
 Gefilterte Einträge fehlen überall, wo Einträge gelistet oder gezählt werden (Lese-Ansichten, Zähler, „Alle als gelesen“, Benachrichtigungen, Widgets, API- und MCP-Listen). Ausnahmen: die Ansicht „Gefiltert“ (`GET /api/entries?filtered=true`), die Suche und selbst vorgemerkte Einträge unter „Später lesen“. Neue Abfragen über Einträge müssen `filtered = 0` berücksichtigen.
 
+## Doppelte Beiträge
+
+`findDuplicates()` (`entries/service.ts`) sucht zu den Einträgen einer Seite alle Einträge desselben Nutzers mit exakt gleichem Titel (Index `entries_user_title_idx`) und liefert je anderem Feed den neuesten. Listen, Suche und Einzelansicht geben das Ergebnis als `duplicates` mit aus; berechnet wird es beim Abruf der Liste, gespeichert wird nichts. Die Karte zeigt es über `DuplicatesBadge` (Popup als Portal, weil die Karte ihren Inhalt abschneidet).
+
 ## Volltext, Bilder und Aufbewahrung
 
 Ein Hintergrund-Worker (`content/worker.ts`) verarbeitet neue Einträge: Er lädt die verlinkte Seite, zieht den Artikel mit Mozilla Readability heraus (jsdom ohne Skripte), bereinigt ihn mit DOMPurify und erzeugt mit Turndown eine Markdown-Fassung sowie reinen Text. Ist der Artikel zu kurz oder nicht ladbar, bleibt der Anriss aus dem Feed (`fulltext_status = fallback`). Dasselbe gilt für Cookie-Einwilligungsseiten, die manche Verlage ohne Cookies statt des Artikels ausliefern (z. B. Golem): `isConsentWall()` in `content/fulltext.ts` erkennt sie an der Adresse nach Umleitung (ganze Pfadsegmente bzw. Hostnamen-Teile wie `zustimmung` oder `consent`) oder an typischen Begriffen in kurzen Texten. Ihr Bild wird ebenfalls verworfen, weil es meist das Verlagslogo ist.
@@ -103,7 +107,9 @@ Widget-Konfigurationen (`widgets`) legen Filter (alle, Kategorie, Feed), Beschri
 
 ## PWA und mobile Ansicht
 
-`vite-plugin-pwa` erzeugt Manifest und Service Worker. Der Service Worker hält nur die App-Hülle vor; `/api` und `/mcp` werden nie aus dem Cache beantwortet. Die Registrierung erfolgt über `registerSW.js` (kein Inline-Skript, passend zur CSP). Auf schmalen Bildschirmen gibt es eine untere Navigationsleiste, ein „Mehr“-Menü und ein Vollbild-Popup mit Wischgesten (links/rechts = nächster/vorheriger Eintrag).
+`vite-plugin-pwa` erzeugt Manifest und Service Worker. Der Service Worker hält nur die App-Hülle vor; `/api` und `/mcp` werden nie aus dem Cache beantwortet. Die Registrierung steckt im App-Bundle (`apps/web/src/lib/appUpdate.ts`, kein Inline-Skript, passend zur CSP).
+
+**Neue Versionen in offenen Tabs:** Die offene Seite fragt alle fünf Minuten, bei der Rückkehr zum Tab und nach einem Verbindungsabbruch nach einer neuen `sw.js` (`registration.update()`). Ein neuer Service Worker übernimmt sofort (`skipWaiting`, `clientsClaim`), die Seite läuft aber mit dem alten Code weiter. Nach der Übernahme (`controllerchange`) lädt sie neu – nur zu einem unauffälligen Zeitpunkt: im Hintergrund, bis 15 Sekunden nach dem Öffnen oder der Rückkehr zum Tab oder beim Wechsel der Ansicht. Solange ein Dialog (z. B. das Artikel-Popup) offen ist oder in einem Eingabefeld Text steht, wird gewartet (`lib/updateScheduler.ts`). Ohne Service Worker (z. B. HTTP ohne TLS) vergleicht die Seite stattdessen die Version aus `/api/health`. Ein früherer Ansatz mit wartendem Worker und `SKIP_WAITING`-Nachricht war unzuverlässig (Nachricht wurde teils nicht verarbeitet).
 
 ## Statistik
 

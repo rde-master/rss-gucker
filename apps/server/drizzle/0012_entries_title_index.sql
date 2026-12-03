@@ -1,0 +1,1 @@
+CREATE INDEX `entries_user_title_idx` ON `entries` (`user_id`,`title`);
