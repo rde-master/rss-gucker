@@ -200,6 +200,8 @@ export const entries = sqliteTable(
     index('entries_fulltext_idx').on(t.fulltextStatus),
     index('entries_retention_idx').on(t.userId, t.readLater, t.fetchedAt),
     index('entries_user_filtered_idx').on(t.userId, t.filtered),
+    // Doppelte Beiträge (gleicher Titel in mehreren Feeds)
+    index('entries_user_title_idx').on(t.userId, t.title),
   ],
 );
 

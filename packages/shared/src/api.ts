@@ -255,6 +255,18 @@ export interface Entry {
   filtered: boolean;
   /** Relevanz aus dem KI-Ergebnis (0–100) oder null. */
   aiRelevance: number | null;
+  /** Einträge mit genau gleichem Titel in anderen Feeds (je Feed der neueste). */
+  duplicates: EntryDuplicate[];
+}
+
+/** Derselbe Beitrag in einem anderen Feed. */
+export interface EntryDuplicate {
+  id: number;
+  feedId: number;
+  feedTitle: string;
+  categoryId: number;
+  feedIconUrl: string | null;
+  publishedAt: string;
 }
 
 /** Aktueller Bildstand einzelner Einträge (Nachladen in der eingefrorenen Liste). */
