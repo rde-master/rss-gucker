@@ -8,8 +8,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // Neue Versionen warten, bis die App sie unauffällig aktiviert (src/lib/appUpdate.ts).
-      registerType: 'prompt',
+      // Neue Versionen übernehmen sofort; die offene Seite lädt zu einem unauffälligen
+      // Zeitpunkt neu (src/lib/appUpdate.ts).
+      registerType: 'autoUpdate',
       // Registrierung in src/lib/appUpdate.ts (kein Inline-Skript, strenge CSP).
       injectRegister: false,
       includeAssets: ['favicon.svg', 'theme-init.js', 'icons/apple-touch-icon.png'],
@@ -43,6 +44,8 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /^\/mcp/],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

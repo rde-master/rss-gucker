@@ -15,10 +15,10 @@ function isBusy(): boolean {
 }
 
 /**
- * Hält eine offene Seite aktuell. Der Service Worker installiert neue Versionen im
- * Hintergrund; ohne Eingriff bliebe er wartend, bis alle Tabs geschlossen sind. Hier wird
- * regelmäßig und bei der Rückkehr zum Tab nachgefragt und die neue Version zu einem
- * unauffälligen Zeitpunkt aktiviert (Seite lädt neu).
+ * Hält eine offene Seite aktuell. Ein neuer Service Worker übernimmt sofort nach der
+ * Installation (`skipWaiting`/`clientsClaim`); die offene Seite läuft aber mit dem alten Code
+ * weiter. Hier wird regelmäßig und bei der Rückkehr zum Tab nach einer neuen Version gefragt
+ * und die Seite zu einem unauffälligen Zeitpunkt neu geladen.
  */
 export function startAppUpdates(onNavigate: (listener: () => void) => void): void {
   const scheduler = createUpdateScheduler({
@@ -26,48 +26,33 @@ export function startAppUpdates(onNavigate: (listener: () => void) => void): voi
     isBusy,
     now: () => Date.now(),
   });
+  const reload = () => window.location.reload();
 
   let registration: ServiceWorkerRegistration | undefined;
   let knownVersion: string | null = null;
 
-  /** Wartenden Worker aktivieren; sobald er die Seite übernimmt, neu laden. */
-  const activate = () => {
-    const waiting = registration?.waiting;
-    if (!waiting) return window.location.reload();
-    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), {
-      once: true,
-    });
-    waiting.postMessage({ type: 'SKIP_WAITING' });
-  };
-
-  /** Neuer Worker ist installiert und wartet – nur ein Update, wenn schon einer die Seite steuert. */
-  const onWaiting = () => {
-    if (navigator.serviceWorker.controller) scheduler.updateReady(activate);
-  };
-
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    // Ohne Steuerung beim Laden ist die erste Übernahme kein Update (erster Besuch).
+    let controlled = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (controlled) scheduler.updateReady(reload);
+      controlled = true;
+    });
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
       .then((reg) => {
         registration = reg;
-        if (reg.waiting) onWaiting();
-        reg.addEventListener('updatefound', () => {
-          const worker = reg.installing;
-          worker?.addEventListener('statechange', () => {
-            if (worker.state === 'installed') onWaiting();
-          });
-        });
       })
       .catch((error: unknown) => console.warn('Service Worker nicht registriert', error));
   }
 
-  /** Ohne Service Worker (z. B. HTTP im Heimnetz): Version des Servers vergleichen. */
+  /** Ohne Service Worker (z. B. HTTP ohne TLS): Version des Servers vergleichen. */
   async function checkServerVersion() {
     const res = await fetch('/api/health', { cache: 'no-store' });
     if (!res.ok) return;
     const { version } = (await res.json()) as { version: string };
     if (knownVersion === null) knownVersion = version;
-    else if (version !== knownVersion) scheduler.updateReady(() => window.location.reload());
+    else if (version !== knownVersion) scheduler.updateReady(reload);
   }
 
   const check = () => {
@@ -89,5 +74,5 @@ export function startAppUpdates(onNavigate: (listener: () => void) => void): voi
   window.addEventListener('online', check);
   setInterval(check, CHECK_INTERVAL_MS);
   onNavigate(() => scheduler.navigated());
-  if (!registration) check();
+  check();
 }
