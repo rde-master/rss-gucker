@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { NotificationReason } from '@rss-gucker/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { sql } from 'drizzle-orm';
+import { notHiddenDuplicate } from '../entries/duplicates.js';
 import type { Db } from '../db/client.js';
 import { entries, feeds, notifications, settings } from '../db/schema.js';
 import { recordEvent } from '../events/record.js';
@@ -129,6 +130,8 @@ export class Notifier {
             inArray(entries.id, [...reasons.keys()]),
             isNull(entries.notifiedAt),
             eq(entries.filtered, false),
+            // Derselbe Beitrag aus einem anderen Feed wurde bereits gemeldet.
+            notHiddenDuplicate,
           ),
         )
         .all();
