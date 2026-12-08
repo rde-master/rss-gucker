@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.5.0](https://github.com/rde-master/rss-gucker/compare/v1.4.0...v1.5.0) (2026-12-08)
+
+### Features
+
+* **server:** show duplicate posts once and share their read state ([e409e84](https://github.com/rde-master/rss-gucker/commit/e409e84ff588cc7352fa34e0ca9ae334ba98caa8))
+* **web:** stripe the card border in the colors of all categories of a duplicate post ([1bce755](https://github.com/rde-master/rss-gucker/commit/1bce7556f26ae2e97dac92eb0bf146d57b8c45d1))
+
+### Bug Fixes
+
+* **deps:** update minimatch to 11.0.10 (GHSA-3924-r96c-gp9w) ([bf5217f](https://github.com/rde-master/rss-gucker/commit/bf5217f0c11d12a2156b213f5689573770f4b762))
+
 ## [1.4.0](https://github.com/rde-master/rss-gucker/compare/v1.3.0...v1.4.0) (2026-12-03)
 
 ### Features
