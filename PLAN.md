@@ -93,7 +93,7 @@ Drei Zustände pro Eintrag und Nutzer:
   - Umschalter Gruppierung: alles gemischt nach Datum oder nach Kategorie gruppiert. Beim Umschalten fliegen die Karten animiert an ihren neuen Platz.
   - Beide Einstellungen werden pro Nutzer serverseitig gespeichert.
   - Einträge ohne Bild erhalten ein eigenes Layout mit Text und Feed-Icon.
-  - **Doppelte Beiträge:** Steht ein Eintrag mit genau gleichem Titel auch in anderen Feeds, zeigt die Karte oben rechts ein Symbol mit der Anzahl der Feeds. Bei Hover (mobil per Antippen) erscheint ein Popup mit diesen Feeds und dem jeweiligen Zeitpunkt. Wiederholungen im selben Feed zählen nicht.
+  - **Doppelte Beiträge:** Ein Beitrag mit genau gleichem Titel in mehreren Feeds erscheint nur einmal, und zwar als der zuerst abgerufene Eintrag. Das gilt für Übersicht, Gesehen, Gelesen, Kategorien, Zähler, „Alle als gelesen“, Widgets (außer Feed-Widgets) und Benachrichtigungen. Gesehen, gelesen und ungelesen wirken auf alle Kopien; später abgerufene Kopien übernehmen den Status. Die Karte zeigt oben rechts ein Symbol mit der Anzahl der Feeds, bei Hover (mobil per Antippen) ein Popup mit diesen Feeds. Liegen die Feeds in verschiedenen Kategorien, ist der Rahmen abwechselnd in deren Farben gestreift. In der Ansicht eines einzelnen Feeds, unter „Gefiltert“, „Später lesen“, in der Suche sowie in API und MCP erscheint jeder Eintrag einzeln. Wiederholungen im selben Feed zählen nicht als Duplikat.
 - **Gesehen:** durchgescrollte Einträge.
 - **Gelesen:** geöffnete Einträge.
 - **Später lesen:** vorgemerkte Einträge.

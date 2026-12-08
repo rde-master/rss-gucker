@@ -65,7 +65,11 @@ Gefilterte Einträge fehlen überall, wo Einträge gelistet oder gezählt werden
 
 ## Doppelte Beiträge
 
-`findDuplicates()` (`entries/service.ts`) sucht zu den Einträgen einer Seite alle Einträge desselben Nutzers mit exakt gleichem Titel (Index `entries_user_title_idx`) und liefert je anderem Feed den neuesten. Listen, Suche und Einzelansicht geben das Ergebnis als `duplicates` mit aus; berechnet wird es beim Abruf der Liste, gespeichert wird nichts. Die Karte zeigt es über `DuplicatesBadge` (Popup als Portal, weil die Karte ihren Inhalt abschneidet).
+Als Duplikat gilt ein Eintrag, dessen Titel exakt so auch in einem anderen Feed desselben Nutzers steht (Index `entries_user_title_idx`). Es gibt keine eigene Spalte, alles wird bei der Abfrage berechnet (`entries/duplicates.ts`):
+
+- **Nur einmal anzeigen:** `notHiddenDuplicate` blendet einen Eintrag aus, wenn ein anderer Feed einen ungefilterten Eintrag mit gleichem Titel und kleinerer ID hat. Sichtbar bleibt damit der zuerst gespeicherte Eintrag. Die Bedingung steht in den Listen (außer Feed-Ansicht, „Gefiltert“, „Später lesen“), in `countUnread`, `markAllRead`, im `Notifier` und in Widgets (außer Feed-Widgets). Wird der erste Eintrag gelöscht oder gefiltert, rückt automatisch der nächste nach.
+- **Gemeinsamer Status:** `syncDuplicateState()` überträgt gesehen, gelesen und ungelesen auf alle Einträge eines Titels, der in mindestens zwei Feeds vorkommt. Neue Einträge übernehmen beim Speichern den Status des vorhandenen Beitrags (`inheritedState()`). Die Migration `0013_sync_duplicate_states.sql` hat bestehende Gruppen auf den weitesten Stand gebracht.
+- **Anzeige:** `findDuplicates()` (`entries/service.ts`) liefert zu jedem Eintrag die anderen Feeds (je Feed der neueste) als `duplicates`. Die Karte zeigt sie über `DuplicatesBadge` (Popup als Portal, weil die Karte ihren Inhalt abschneidet). `borderStyle()` streift den Rahmen in den Farben aller beteiligten Kategorien.
 
 ## Volltext, Bilder und Aufbewahrung
 

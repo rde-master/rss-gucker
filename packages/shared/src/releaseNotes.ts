@@ -18,6 +18,21 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: '1.5.0',
+    date: '2026-12-08',
+    title: 'Doppelte Beiträge nur einmal',
+    items: [
+      {
+        kind: 'neu',
+        text: 'Steht derselbe Beitrag in mehreren Feeds, erscheint er in der Übersicht nur noch einmal. Liegen die Feeds in verschiedenen Kategorien, ist der Rahmen abwechselnd in deren Farben gestreift.',
+      },
+      {
+        kind: 'neu',
+        text: 'Gesehen, gelesen und ungelesen gelten für alle Kopien eines Beitrags gemeinsam – auch für Kopien, die erst später in einem anderen Feed auftauchen. Benachrichtigt wird nur einmal.',
+      },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-03',
     title: 'Doppelte Beiträge erkennen',
