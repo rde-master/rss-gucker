@@ -1,6 +1,6 @@
 import type { Entry, ViewMode } from '@rss-gucker/shared';
 import { motion } from 'motion/react';
-import { useCallback, useId, type KeyboardEvent } from 'react';
+import { useCallback, useId, type CSSProperties, type KeyboardEvent } from 'react';
 import { formatDateTime, formatRelative } from '../../lib/format';
 import { AiBadge } from './AiBadge';
 import { DuplicatesBadge } from './DuplicatesBadge';
@@ -56,6 +56,24 @@ export function BookmarkIcon({
   );
 }
 
+const STRIPE_PX = 14;
+
+/**
+ * Rahmen in der Kategoriefarbe; erscheint der Beitrag in Feeds verschiedener Kategorien,
+ * abwechselnd gestreift in allen Farben (Hintergrund-Trick, damit die Rundung erhalten bleibt).
+ */
+function borderStyle(colors: readonly string[]): CSSProperties {
+  const unique = [...new Set(colors)];
+  if (unique.length < 2) return { borderColor: unique[0] };
+  const stops = unique.map((c, i) => `${c} ${i * STRIPE_PX}px ${(i + 1) * STRIPE_PX}px`).join(', ');
+  return {
+    borderColor: 'transparent',
+    backgroundImage: `linear-gradient(var(--card-bg), var(--card-bg)), repeating-linear-gradient(135deg, ${stops})`,
+    backgroundOrigin: 'border-box',
+    backgroundClip: 'padding-box, border-box',
+  };
+}
+
 /** Eintrag in Listen- oder Kachelform, umrandet in der Farbe seiner Kategorie. */
 export function EntryCard({
   entry,
@@ -79,7 +97,8 @@ export function EntryCard({
       onOpen();
     }
   };
-  const base = `group relative cursor-pointer overflow-hidden rounded-xl border-2 bg-white text-left outline-none transition-[opacity,filter,box-shadow] duration-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50 dark:bg-stone-900 dark:focus-visible:ring-offset-stone-950 ${
+  const colors = [color, ...entry.duplicates.map((d) => (colorOf ? colorOf(d.categoryId) : color))];
+  const base = `group relative cursor-pointer overflow-hidden rounded-xl border-2 bg-white [--card-bg:var(--color-white)] dark:[--card-bg:var(--color-stone-900)] text-left outline-none transition-[opacity,filter,box-shadow] duration-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50 dark:bg-stone-900 dark:focus-visible:ring-offset-stone-950 ${
     dimmed ? 'opacity-45 grayscale' : ''
   } ${selected ? 'ring-2 ring-brand-500 ring-offset-2 ring-offset-stone-50 dark:ring-offset-stone-950' : ''}`;
 
@@ -151,7 +170,7 @@ export function EntryCard({
       onClick={onOpen}
       onKeyDown={onKey}
       className={base}
-      style={{ borderColor: color }}
+      style={borderStyle(colors)}
     >
       {mode === 'tiles' ? (
         <div className="flex h-full flex-col">

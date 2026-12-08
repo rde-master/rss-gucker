@@ -2,6 +2,7 @@ import { and, asc, count, eq } from 'drizzle-orm';
 import type { Widget, WidgetCount } from '@rss-gucker/shared';
 import type { widgetInputSchema } from '@rss-gucker/shared';
 import type { z } from 'zod';
+import { notHiddenDuplicate } from '../entries/duplicates.js';
 import type { Db } from '../db/client.js';
 import { categories, entries, feeds, widgets } from '../db/schema.js';
 import { badRequest, notFound } from '../lib/errors.js';
@@ -123,6 +124,8 @@ export function widgetCount(db: Db, userId: number, id: number, now = new Date()
     eq(entries.filtered, false),
   ];
   if (row.filterType === 'feed' && row.filterId) conditions.push(eq(entries.feedId, row.filterId));
+  // Doppelte Beiträge zählen einmal (wie in der Übersicht); im Feed-Widget zählt jeder Eintrag.
+  else conditions.push(notHiddenDuplicate);
   if (row.filterType === 'category' && row.filterId)
     conditions.push(eq(feeds.categoryId, row.filterId));
   const n = db

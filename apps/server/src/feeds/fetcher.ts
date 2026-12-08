@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { entries, feeds, settings } from '../db/schema.js';
+import { inheritedState } from '../entries/duplicates.js';
 import { recordEvent } from '../events/record.js';
 import { HttpError, type HttpClient, type HttpResult } from '../net/http-client.js';
 import { tombstonedHashes } from '../retention/cleanup.js';
@@ -99,6 +100,8 @@ export function storeEntries(
           summaryText: item.text ?? null,
           imageUrl: item.imageUrl ?? null,
           filtered: matchesFilters(rules, { title: item.title, summaryText: item.text ?? null }),
+          // Derselbe Beitrag in einem anderen Feed: dessen Lesestatus übernehmen.
+          ...inheritedState(db, feed.userId, feed.id, item.title),
         })
         .onConflictDoNothing()
         .returning({ id: entries.id })

@@ -4,7 +4,7 @@ Selbst gehosteter RSS-Reader als Web-App und PWA. Ruft Feeds regelmäßig ab, l�
 
 ## Funktionen
 
-- **Lesen:** Übersicht als Liste oder Kacheln, gruppiert nach Datum oder Kategorie; „gesehen“ beim Durchscrollen, „gelesen“ im Popup; Später lesen; Volltextsuche; Hinweis auf denselben Beitrag in mehreren Feeds; Tastaturkürzel; mobile Ansicht mit Wischgesten, installierbar als PWA
+- **Lesen:** Übersicht als Liste oder Kacheln, gruppiert nach Datum oder Kategorie; „gesehen“ beim Durchscrollen, „gelesen“ im Popup; Später lesen; Volltextsuche; doppelte Beiträge aus mehreren Feeds nur einmal (gemeinsam gelesen); Tastaturkürzel; mobile Ansicht mit Wischgesten, installierbar als PWA
 - **Feeds:** RSS, Atom, RSS 1.0 und JSON Feed; Feed-Suche über die Website-Adresse; Kategorien mit Farben; Abrufintervall je Feed; Filterregeln je Feed (z. B. Titel beginnt mit „Anzeige:“) mit eigener Ansicht „Gefiltert“; Volltext über Mozilla Readability; Bilder und Feed-Icons im eigenen Speicher; Aufbewahrungsfristen
 - **Mehrere Nutzer:** Admin legt Nutzer an; Daten sind strikt getrennt
 - **KI und Automatisierung:** REST-API mit OpenAPI-Dokument, MCP-Server (`/mcp`), KI-Ergebnisse (Zusammenfassung, Schlagwörter, Relevanz) im Popup

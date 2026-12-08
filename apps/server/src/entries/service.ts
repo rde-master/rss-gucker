@@ -12,6 +12,7 @@ import type { Db } from '../db/client.js';
 import { getAiResult } from '../ai/service.js';
 import { aiResults, categories, entries, feeds } from '../db/schema.js';
 import { notFound } from '../lib/errors.js';
+import { notHiddenDuplicate, syncDuplicateState } from './duplicates.js';
 
 export type EntrySort = 'published' | 'seen' | 'read' | 'later';
 
@@ -150,6 +151,9 @@ export function listEntries(db: Db, userId: number, q: EntryQuery): EntryPage {
   if (q.filtered) conditions.push(eq(entries.filtered, true));
   // Gefilterte Einträge bleiben ausgeblendet – außer selbst vorgemerkte unter „Später lesen“.
   else if (q.readLater !== true) conditions.push(eq(entries.filtered, false));
+  // Doppelte Beiträge nur einmal zeigen – außer in der Ansicht eines einzelnen Feeds und bei
+  // „Gefiltert“/„Später lesen“ (dort zählt der konkrete Eintrag).
+  if (!q.feedId && !q.filtered && q.readLater !== true) conditions.push(notHiddenDuplicate);
   const cursor = q.cursor ? decodeCursor(q.cursor) : null;
   if (cursor) {
     conditions.push(
@@ -303,8 +307,14 @@ export function markSeen(
     .update(entries)
     .set({ state: 'seen', seenAt: now })
     .where(and(eq(entries.userId, userId), eq(entries.state, 'unread'), inArray(entries.id, ids)))
-    .returning({ feedId: entries.feedId })
+    .returning({ id: entries.id, feedId: entries.feedId })
     .all();
+  syncDuplicateState(
+    db,
+    userId,
+    rows.map((r) => r.id),
+    { state: 'seen', seenAt: now },
+  );
   // Anzahl je Feed (für die Statistik)
   const byFeed = new Map<number, number>();
   rows.forEach((r) => byFeed.set(r.feedId, (byFeed.get(r.feedId) ?? 0) + 1));
@@ -318,7 +328,9 @@ export function markRead(db: Db, userId: number, id: number, now = new Date()): 
     .set({ state: 'read', readAt: now })
     .where(and(eq(entries.userId, userId), eq(entries.id, id), ne(entries.state, 'read')))
     .run();
-  if (res.changes === 0) getEntry(db, userId, id); // wirft 404, falls der Eintrag fehlt
+  if (res.changes === 0)
+    getEntry(db, userId, id); // wirft 404, falls der Eintrag fehlt
+  else syncDuplicateState(db, userId, [id], { state: 'read', readAt: now });
   return res.changes > 0;
 }
 
@@ -329,6 +341,7 @@ export function markUnread(db: Db, userId: number, id: number): boolean {
     .where(and(eq(entries.userId, userId), eq(entries.id, id), ne(entries.state, 'unread')))
     .run();
   if (res.changes === 0) getEntry(db, userId, id);
+  else syncDuplicateState(db, userId, [id], { state: 'unread', seenAt: null, readAt: null });
   return res.changes > 0;
 }
 
@@ -356,11 +369,16 @@ export function markAllRead(
       ),
     );
   }
-  return db
+  conditions.push(notHiddenDuplicate);
+  const ids = db
     .update(entries)
     .set({ state: 'read', readAt: now })
     .where(and(...conditions))
-    .run().changes;
+    .returning({ id: entries.id })
+    .all()
+    .map((r) => r.id);
+  syncDuplicateState(db, userId, ids, { state: 'read', readAt: now });
+  return ids.length;
 }
 
 export function countUnread(db: Db, userId: number): EntryCounts {
@@ -369,7 +387,12 @@ export function countUnread(db: Db, userId: number): EntryCounts {
     .from(entries)
     .innerJoin(feeds, eq(feeds.id, entries.feedId))
     .where(
-      and(eq(entries.userId, userId), eq(entries.state, 'unread'), eq(entries.filtered, false)),
+      and(
+        eq(entries.userId, userId),
+        eq(entries.state, 'unread'),
+        eq(entries.filtered, false),
+        notHiddenDuplicate,
+      ),
     )
     .groupBy(feeds.categoryId)
     .all();
