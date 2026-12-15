@@ -6,3 +6,9 @@ packages:
 allowBuilds:
   better-sqlite3: true
   esbuild: true
+
+# Sicherheits-Overrides für transitive Abhängigkeiten von workbox-build
+# (minimatch < 11.0.8: GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249)
+overrides:
+  workbox-build>glob: ^14.0.9
+  workbox-build>@trickfilm400/rollup-plugin-off-main-thread: ^4.0.0
