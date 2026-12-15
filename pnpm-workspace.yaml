@@ -6,3 +6,8 @@ packages:
 allowBuilds:
   better-sqlite3: true
   esbuild: true
+
+# Sicherheitsupdates für transitive Abhängigkeiten ohne gepatchte Version im erlaubten Bereich
+overrides:
+  # GHSA-c6wh-w8c3-cv3g, GHSA-3g3m-2fjr-6pw4: workbox-build 7.4.1 verlangt glob ^11
+  workbox-build>glob: ^14.0.9
