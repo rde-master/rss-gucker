@@ -6,3 +6,8 @@ packages:
 allowBuilds:
   better-sqlite3: true
   esbuild: true
+
+# Sicherheits-Overrides für transitive Abhängigkeiten
+overrides:
+  # drizzle-kit → @esbuild-kit/core-utils pinnt esbuild ~0.18 (GHSA-67mh-4wv8-2f99)
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0
