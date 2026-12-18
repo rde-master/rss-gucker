@@ -11,3 +11,6 @@ allowBuilds:
 overrides:
   # drizzle-kit → @esbuild-kit/core-utils pinnt esbuild ~0.18 (GHSA-67mh-4wv8-2f99)
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
+  # workbox-build: minimatch < 11.0.8 (GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249)
+  workbox-build>glob: ^14.0.9
+  workbox-build>@trickfilm400/rollup-plugin-off-main-thread: ^4.0.0
