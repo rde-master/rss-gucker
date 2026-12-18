@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.1](https://github.com/rde-master/rss-gucker/compare/v1.5.0...v1.5.1) (2026-12-15)
+
+### Bug Fixes
+
+* **security:** esbuild auf gepatchte Version aktualisiert ([#19](https://github.com/rde-master/rss-gucker/issues/19)) ([a7b0446](https://github.com/rde-master/rss-gucker/commit/a7b0446f2997ac38258b47ec8e077e90d2fc61d3))
+
 ## [1.5.0](https://github.com/rde-master/rss-gucker/compare/v1.4.0...v1.5.0) (2026-12-08)
 
 ### Features
