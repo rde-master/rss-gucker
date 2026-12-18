@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.3](https://github.com/rde-master/rss-gucker/compare/v1.5.2...v1.5.3) (2026-12-18)
+
+### Bug Fixes
+
+* **security:** glob auf gepatchte Version aktualisiert ([#17](https://github.com/rde-master/rss-gucker/issues/17)) ([e5fe8d3](https://github.com/rde-master/rss-gucker/commit/e5fe8d3405cff2426a097a236ebf4db0507277e3))
+
 ## [1.5.2](https://github.com/rde-master/rss-gucker/compare/v1.5.1...v1.5.2) (2026-12-18)
 
 ### Bug Fixes
