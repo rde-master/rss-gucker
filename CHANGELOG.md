@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.4](https://github.com/rde-master/rss-gucker/compare/v1.5.3...v1.5.4) (2026-12-23)
+
+### Bug Fixes
+
+* **security:** hono auf gepatchte Version aktualisiert ([#20](https://github.com/rde-master/rss-gucker/issues/20)) ([c828330](https://github.com/rde-master/rss-gucker/commit/c8283309b397bcafe051a409dcc0cacb5b59c923))
+
 ## [1.5.3](https://github.com/rde-master/rss-gucker/compare/v1.5.2...v1.5.3) (2026-12-18)
 
 ### Bug Fixes
