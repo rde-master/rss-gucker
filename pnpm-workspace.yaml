@@ -14,3 +14,5 @@ overrides:
   # workbox-build: minimatch < 11.0.8 (GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249)
   workbox-build>glob: ^14.0.9
   workbox-build>@trickfilm400/rollup-plugin-off-main-thread: ^4.0.0
+  # @fastify/static verlangt glob ^14, behoben erst ab 15.0.14 (GHSA-w4g8-mp59-hhc3, GHSA-ph72-6qx5-m2gq)
+  '@fastify/static>glob': ^15.0.14
